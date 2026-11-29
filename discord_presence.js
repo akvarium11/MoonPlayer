@@ -103,6 +103,16 @@ class DiscordPresenceManager {
         if (this.config.enabled) {
             this.connect();
         }
+
+        // Periodic health check for silently dropped IPC sockets (e.g., while paused/idle)
+        this.healthCheckTimer = setInterval(() => {
+            if (this.config.enabled && this.isConnected && !this.isTransportAlive()) {
+                this.handleDisconnect(this.client);
+            }
+        }, 30000);
+        if (this.healthCheckTimer.unref) {
+            this.healthCheckTimer.unref();
+        }
     }
 
     loadConfig() {
@@ -428,6 +438,13 @@ class DiscordPresenceManager {
         return DEFAULT_ICON_URL;
     }
 
+    isTransportAlive() {
+        if (!this.client || !this.isConnected) return false;
+        const sock = this.client.transport && this.client.transport.socket;
+        if (!sock) return false;
+        return !sock.destroyed && sock.writable;
+    }
+
     connect() {
         if (!this.config.enabled || this.isConnected || this.isConnecting) {
             return;
@@ -437,15 +454,17 @@ class DiscordPresenceManager {
         const clientId = this.config.clientId || DEFAULT_CLIENT_ID;
 
         try {
-            this.client = new DiscordRPC.Client({ transport: 'ipc' });
+            const client = new DiscordRPC.Client({ transport: 'ipc' });
+            this.client = client;
 
-            this.client.on('ready', () => {
+            client.once('ready', () => {
+                if (this.client !== client) return;
                 this.isConnected = true;
                 this.isConnecting = false;
-                this.user = this.client.user ? {
-                    username: this.client.user.username,
-                    discriminator: this.client.user.discriminator,
-                    id: this.client.user.id
+                this.user = client.user ? {
+                    username: client.user.username,
+                    discriminator: client.user.discriminator,
+                    id: client.user.id
                 } : null;
 
                 console.log(`[Discord RPC] Connected as ${this.user ? this.user.username : 'User'}`);
@@ -461,32 +480,53 @@ class DiscordPresenceManager {
                 }
             });
 
-            this.client.on('error', (err) => {
+            client.on('disconnected', () => {
+                this.handleDisconnect(client);
+            });
+
+            client.on('error', () => {
                 // Suppress unhandled error crashes
-                this.handleDisconnect();
+                this.handleDisconnect(client);
             });
 
-            this.client.on('close', () => {
-                this.handleDisconnect();
-            });
+            if (client.transport) {
+                client.transport.on('close', () => {
+                    this.handleDisconnect(client);
+                });
+                client.transport.on('error', () => {
+                    this.handleDisconnect(client);
+                });
+            }
 
-            this.client.login({ clientId }).catch((err) => {
-                this.handleDisconnect();
+            client.login({ clientId }).catch(() => {
+                this.handleDisconnect(client);
             });
         } catch (e) {
             this.handleDisconnect();
         }
     }
 
-    handleDisconnect() {
+    handleDisconnect(targetClient = null) {
+        if (targetClient && this.client && targetClient !== this.client) {
+            return;
+        }
+        const wasConnected = this.isConnected;
         this.isConnected = false;
         this.isConnecting = false;
         this.user = null;
         if (this.client) {
-            try {
-                this.client.destroy().catch(() => {});
-            } catch (e) {}
+            const oldClient = this.client;
             this.client = null;
+            try {
+                oldClient.removeAllListeners();
+                if (oldClient.transport) {
+                    oldClient.transport.removeAllListeners();
+                }
+                oldClient.destroy().catch(() => {});
+            } catch (e) {}
+        }
+        if (wasConnected) {
+            console.log('[Discord RPC] Disconnected, scheduling reconnect...');
         }
         this.scheduleReconnect();
     }
@@ -512,8 +552,12 @@ class DiscordPresenceManager {
             return;
         }
 
-        if (!this.isConnected) {
-            this.connect();
+        if (!this.isConnected || !this.isTransportAlive()) {
+            if (this.isConnected) {
+                this.handleDisconnect(this.client);
+            } else {
+                this.connect();
+            }
             return;
         }
 
@@ -563,12 +607,15 @@ class DiscordPresenceManager {
 
             const sendActivityPayload = async (largeImg, timestampNow, curSecPos) => {
                 if (this.activitySeq !== seq) return;
+                const validLargeImg = (typeof largeImg === 'string' && largeImg.startsWith('http') && largeImg.length <= 256)
+                    ? largeImg
+                    : DEFAULT_ICON_URL;
                 const activity = {
                     type: 2, // 2 = LISTENING
                     details: details,
                     state: state,
                     assets: {
-                        large_image: (typeof largeImg === 'string' && largeImg.startsWith('http')) ? largeImg : DEFAULT_ICON_URL,
+                        large_image: validLargeImg,
                         large_text: largeImageText,
                         small_image: DEFAULT_ICON_URL,
                         small_text: smallImageText
@@ -592,17 +639,30 @@ class DiscordPresenceManager {
                     activity.buttons = [
                         { label: 'MoonPlayer App', url: 'https://github.com/akvarium11/MoonPlayer' }
                     ];
-                    if (activityData.permalink && typeof activityData.permalink === 'string' && activityData.permalink.startsWith('https://soundcloud.com/')) {
+                    if (activityData.permalink && typeof activityData.permalink === 'string' && activityData.permalink.startsWith('https://soundcloud.com/') && activityData.permalink.length <= 512) {
                         activity.buttons.push({ label: 'SoundCloud Track', url: activityData.permalink });
                     }
                 }
 
-                if (this.client && this.isConnected) {
-                    await this.client.request('SET_ACTIVITY', {
-                        pid: process.pid,
-                        activity: activity
-                    });
-                    console.log(`[Discord RPC] Activity set (Listening): "${details}" by ${state}`);
+                if (this.client && this.isConnected && this.isTransportAlive()) {
+                    const activeClient = this.client;
+                    let timeoutId;
+                    try {
+                        await Promise.race([
+                            activeClient.request('SET_ACTIVITY', {
+                                pid: process.pid,
+                                activity: activity
+                            }),
+                            new Promise((_, reject) => {
+                                timeoutId = setTimeout(() => reject(new Error('SET_ACTIVITY_TIMEOUT')), 5000);
+                            })
+                        ]);
+                        console.log(`[Discord RPC] Activity set (Listening): "${details}" by ${state}`);
+                    } finally {
+                        clearTimeout(timeoutId);
+                    }
+                } else if (this.isConnected) {
+                    this.handleDisconnect(this.client);
                 }
             };
 
@@ -618,10 +678,19 @@ class DiscordPresenceManager {
                         const latestCurSec = isPlaying ? (curSec + elapsedSec) : curSec;
                         await sendActivityPayload(resolvedCover, Date.now(), latestCurSec);
                     }
-                }).catch(() => {});
+                }).catch((err) => {
+                    if (this.isConnected && !this.isTransportAlive()) {
+                        this.handleDisconnect(this.client);
+                    } else if (err && /closed|timeout|epipe|destroyed|not connected/i.test(err.message || '')) {
+                        this.handleDisconnect(this.client);
+                    }
+                });
             }
         } catch (err) {
             console.error('[Discord RPC] Error setting activity:', err.message);
+            if (!this.isTransportAlive() || /closed|timeout|epipe|destroyed|not connected|write after end/i.test(err.message || '')) {
+                this.handleDisconnect(this.client);
+            }
         }
     }
 
@@ -632,7 +701,11 @@ class DiscordPresenceManager {
         if (this.client && this.isConnected) {
             try {
                 await this.client.clearActivity();
-            } catch (e) {}
+            } catch (e) {
+                if (!this.isTransportAlive() || /closed|timeout|epipe|destroyed|not connected/i.test(e.message || '')) {
+                    this.handleDisconnect(this.client);
+                }
+            }
         }
     }
 
