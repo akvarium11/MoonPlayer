@@ -9624,3 +9624,168 @@ body.riff-custom-bg-on.mode-riff .btn-pill-primary {
 .modal-backdrop [class*="fa-"]::before, .modal-backdrop .fa-solid::before, .modal-backdrop .fa-regular::before, .modal-backdrop .fa::before { font-family: "Font Awesome 6 Free" !important; font-style: normal; font-weight: 900; }
 .modal-backdrop .fa-brands::before { font-family: "Font Awesome 6 Brands" !important; font-style: normal; }
 
+/* ========================================================
+   LYRICS PANEL ANIMATION & VERTICAL MODE UI FIXES (3.2a)
+   ======================================================== */
+body:not(.mini) .right-panel {
+  display: flex !important;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+  transition: width 320ms cubic-bezier(0.2, 0, 0, 1),
+              min-width 320ms cubic-bezier(0.2, 0, 0, 1),
+              max-width 320ms cubic-bezier(0.2, 0, 0, 1),
+              padding 320ms cubic-bezier(0.2, 0, 0, 1),
+              margin 320ms cubic-bezier(0.2, 0, 0, 1),
+              opacity 240ms cubic-bezier(0.2, 0, 0, 1),
+              transform 320ms cubic-bezier(0.2, 0, 0, 1),
+              visibility 0s linear 0s;
+}
+
+.right-panel.hidden {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin: 0 0 0 -16px !important;
+  opacity: 0 !important;
+  transform: translateX(24px);
+  pointer-events: none !important;
+  visibility: hidden;
+  transition: width 300ms cubic-bezier(0.2, 0, 0, 1),
+              min-width 300ms cubic-bezier(0.2, 0, 0, 1),
+              max-width 300ms cubic-bezier(0.2, 0, 0, 1),
+              padding 300ms cubic-bezier(0.2, 0, 0, 1),
+              margin 300ms cubic-bezier(0.2, 0, 0, 1),
+              opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+              transform 300ms cubic-bezier(0.2, 0, 0, 1),
+              visibility 0s linear 300ms;
+}
+
+@media (max-width: 960px) {
+  .right-panel {
+    position: fixed !important;
+    right: 12px !important;
+    top: 72px !important;
+    bottom: 122px !important;
+    width: min(360px, calc(100vw - 24px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+    z-index: 950 !important;
+    box-shadow: -8px 8px 32px rgba(0, 0, 0, 0.45) !important;
+    transform: translateX(0);
+    transition: transform 320ms cubic-bezier(0.2, 0, 0, 1),
+                opacity 240ms cubic-bezier(0.2, 0, 0, 1),
+                visibility 0s linear 0s !important;
+  }
+  .right-panel.hidden {
+    width: min(360px, calc(100vw - 24px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+    padding: 24px !important;
+    margin: 0 !important;
+    transform: translateX(calc(100% + 24px)) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform 280ms cubic-bezier(0.2, 0, 0, 1),
+                opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+                visibility 0s linear 280ms !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .playbar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, auto) !important;
+    padding: 8px 14px !important;
+    gap: 10px !important;
+  }
+  .playbar-center {
+    width: clamp(200px, 34vw, 360px) !important;
+  }
+  .playbar-right .volume-slider-wrapper {
+    display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-layout {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    margin-bottom: 162px !important;
+    padding: 0 8px !important;
+    gap: 8px !important;
+  }
+  .search-box-wrapper {
+    min-width: 0 !important;
+    flex: 1 1 0% !important;
+  }
+  .playbar {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 64px !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 8px 12px !important;
+    border-radius: 22px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 8px !important;
+    row-gap: 4px !important;
+    align-items: center !important;
+  }
+  .playbar-center {
+    display: contents !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  .playback-controls {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    gap: 2px !important;
+    height: 40px !important;
+  }
+  .playbar-right {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    gap: 2px !important;
+  }
+  .scrubber-bar-wrapper {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+  }
+  .right-panel {
+    left: 8px !important;
+    right: 8px !important;
+    top: 68px !important;
+    bottom: 168px !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 18px !important;
+    transform: translateY(0) scale(1);
+    transition: transform 300ms cubic-bezier(0.2, 0, 0, 1),
+                opacity 220ms cubic-bezier(0.2, 0, 0, 1),
+                visibility 0s linear 0s !important;
+  }
+  .right-panel.hidden {
+    width: auto !important;
+    max-width: none !important;
+    padding: 18px !important;
+    transform: translateY(18px) scale(0.98) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: transform 260ms cubic-bezier(0.2, 0, 0, 1),
+                opacity 180ms cubic-bezier(0.2, 0, 0, 1),
+                visibility 0s linear 260ms !important;
+  }
+}
+

@@ -5929,7 +5929,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveScLikedIds();
                 updateLikeButtonState();
                 if (window.MoonPlayer) window.MoonPlayer.emit('likedChange', song);
-                if (typeof showToast === 'function') showToast(err.message || 'SoundCloud like failed');
+                const cachedSc = (typeof soundCloudTracksCache !== 'undefined' && song.path) ? soundCloudTracksCache.get(song.path) : null;
+                const scUrl = song.permalinkUrl || song.permalink_url || song.permalink || (cachedSc && (cachedSc.permalinkUrl || cachedSc.permalink_url || cachedSc.permalink)) || '';
+                let copied = false;
+                if (scUrl && scUrl.startsWith('http')) {
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            await navigator.clipboard.writeText(scUrl);
+                            copied = true;
+                        } else {
+                            const ta = document.createElement('textarea');
+                            ta.value = scUrl;
+                            ta.style.position = 'fixed';
+                            ta.style.opacity = '0';
+                            document.body.appendChild(ta);
+                            ta.select();
+                            copied = document.execCommand('copy');
+                            document.body.removeChild(ta);
+                        }
+                    } catch (_) {}
+                }
+                if (typeof showToast === 'function') {
+                    showToast(copied ? 'SoundCloud blocked like — track link copied to clipboard' : (err.message || 'SoundCloud like failed'));
+                }
             }
             return;
         }

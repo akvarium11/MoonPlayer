@@ -4467,6 +4467,9 @@
   // Synced Lyrics Drawer
   function toggleLyricsPanel() {
     state.isLyricsOpen = !state.isLyricsOpen;
+    if (el.btnToggleLyricsPanel) {
+      el.btnToggleLyricsPanel.classList.toggle('active', state.isLyricsOpen);
+    }
     if (el.lyricsPanel) {
       el.lyricsPanel.classList.toggle('hidden', !state.isLyricsOpen);
       if (state.isLyricsOpen) {
