@@ -989,3 +989,13 @@ npm run server       # Запуск только фонового сервера
       - `public/script.js`:
         - Добавлен трекинг дрифта в `timeupdate`: если расхождение между расчетным временем Discord и реальным `bgAudio.currentTime` превышает 2 секунды (буферизация, лаг) или каждые 25 секунд непрерывной игры, отправляется корректирующий запрос `sendDiscordRpcActivity(..., force=true)`.
         - Добавлен троттлинг запросов (1.5 с) для предотвращения спама в Discord IPC.
+
+
+48. **MoonPlayer 3.2b — Фикс полноэкранного режима текстов (karaoke), детекта аудиоустройства и адаптивности**
+    - **Исправления**:
+      - Убрано масштабирование `transform: scale(1)` для `.tv-karaoke-content .lyric-line.active` и увеличен горизонтальный `padding-inline` в `.tv-karaoke-content .lyrics-container` (`public/riff.css`), чтобы активные строки текста не выходили за границы экрана.
+      - Удалена маска затухания `#tvk-output-name`, добавлен `flex-shrink: 0` для `.tvk-controls`, `.tvk-output` и SVG-иконок, а также `flex-wrap: wrap` для `.tv-side` в портретном/узком режиме (`public/riff.css`).
+      - Добавлено обновление `#tvk-output-name` из `audio_devices` и `NativeAudio.status.device` в `public/moon-audio-ui.js`.
+    - **Сборка и релиз**:
+      - Версия в `package.json` обновлена до `3.2b`.
+      - Собраны артефакты `dist/MoonPlayer_3.2b_portable.zip` и `dist/MoonPlayer_3.2b_x64-setup.exe`.

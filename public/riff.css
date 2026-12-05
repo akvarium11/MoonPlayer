@@ -6021,6 +6021,9 @@ body.intensity-zero .lyric-word.active-word { opacity: 1; color: var(--md-sys-co
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+.tv-karaoke-content .lyric-line.active {
+  transform: scale(1) !important;
+}
 .tv-karaoke-content .lyric-translation {
   font-size: 0.55em;
   font-weight: 500;
@@ -7847,6 +7850,9 @@ body.perf #view-playlist-detail.active {
   font-size: calc(clamp(1.8rem, 3.2vw, 2.8rem) * var(--tvk-scale, 1));
   font-weight: var(--tvk-weight, 700);
   margin: var(--tvk-gap, 16px) 0;
+}
+.tv-karaoke-content .lyric-line.active {
+  transform: scale(1) !important;
 }
 .tv-karaoke-content .lyric-translation {
   font-size: 0.55em;
@@ -9789,3 +9795,33 @@ body:not(.mini) .right-panel {
   }
 }
 
+
+
+/* Fullscreen Karaoke Fixes: prevent lyric clipping, icon/text stretching, and output name fade */
+.tv-karaoke-content .lyric-line.active {
+  transform: scale(1) !important;
+}
+.tv-karaoke-content .lyrics-container {
+  padding-inline: clamp(16px, 4vw, 48px) !important;
+}
+#tvk-output-name {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  max-width: clamp(100px, 18vw, 200px) !important;
+}
+.tvk-controls,
+.tvk-output,
+.tvk-controls svg,
+.tvk-output svg {
+  flex-shrink: 0 !important;
+}
+@media (max-width: 950px), (max-aspect-ratio: 1.15/1) {
+  .tv-side {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 12px 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

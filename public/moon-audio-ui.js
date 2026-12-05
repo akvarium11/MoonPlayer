@@ -528,13 +528,27 @@
         o.textContent = `${d.name}${d.is_default ? ' (default)' : ''} — ${Math.max(...d.sample_rates) / 1000} kHz · ${Math.max(...d.bit_depths)}-bit${d.exclusive_capable ? ' · exclusive' : ''}`;
         sel.appendChild(o);
       });
+      const def = devices.find((d) => d.is_default) || devices[0];
+      if (def) updateTvkOutputName(NativeAudio.status?.device || def.name);
     }).catch(() => {});
+  }
+
+  function updateTvkOutputName(name) {
+    const outEl = document.getElementById('tvk-output-name');
+    const outWrap = document.getElementById('tvk-output');
+    if (!outEl) return;
+    const clean = (name && String(name).trim()) || 'Default';
+    outEl.textContent = clean;
+    if (outWrap) outWrap.title = `Audio output: ${clean}`;
   }
 
   function renderAudioStatus() {
     const el = document.getElementById('moon-audio-status');
-    if (!el) return;
     const s = NativeAudio.status;
+    if (NativeAudio.started && s && s.running && s.device) {
+      updateTvkOutputName(s.device);
+    }
+    if (!el) return;
     if (!NativeAudio.started || !s || !s.running) {
       el.textContent = isTauri ? 'Native engine off — browser audio output.' : 'Browser audio (native engine needs the desktop app).';
       return;
