@@ -30,7 +30,7 @@ MoonPlayer is a desktop music player for **local libraries and SoundCloud**, bui
 | 🎧 | **Native Rust Audio Engine** | Low-level output through cpal shared mode or WASAPI Exclusive for bit-perfect USB DAC playback |
 | 🎚 | **64-bit Float DSP & 10-Band EQ** | ISO equalizer (`32 Hz`–`16 kHz`), preamp, bit-perfect bypass, and high-order resampling only when needed |
 | ☁️ | **SoundCloud Integration** | Likes, playlists, trending, search, artists, albums, Wave stations, streaming proxy, and downloads with ID3v2 tags |
-| 🪟 | **Riff UI 3.3** | Flat, docked Afterlife-style desktop layout with a custom frameless titlebar, sidebar, docked playbar, and square right lyrics panel |
+| 🪟 | **Riff UI 3.3** | Flat, docked grounded desktop layout with a custom frameless titlebar, sidebar, docked playbar, and square right lyrics panel |
 | 💬 | **Synced Lyrics & Karaoke** | Auto-fetched synced lyrics, `.lrc` support, fullscreen TV karaoke mode, and RTL handling |
 | 🎮 | **Discord Rich Presence** | Track, artist, album, elapsed/remaining time, pause state, and resolved high-resolution artwork |
 | 📚 | **Fast Local Library** | Folder scanner, `music-metadata` parser, IndexedDB cache, cover resolver, fuzzy search, playlists, favorites, history, and queue |
@@ -125,7 +125,7 @@ Configure it in **Settings → Audio → Native Audio Engine**: enable the engin
 
 - **Native Rust audio engine** with shared and WASAPI Exclusive USB DAC output, device picker, 64-bit DSP, EQ/preamp, and bit-perfect bypass.
 - **Audio engine performance**: raw binary PCM IPC, flat ring buffer, conversion outside the device lock, and no redundant stream restarts on track changes.
-- **Riff UI / Afterlife grounded redesign**: frameless titlebar, flat sidebar, docked playbar, monochrome settings, and square docked right lyrics panel.
+- **Riff UI grounded redesign**: frameless titlebar, flat sidebar, docked playbar, monochrome settings, and square docked right lyrics panel.
 - **Right lyrics panel fixes**: width reduced to `280px`, rounded lyrics card removed, and closed panel no longer reserves layout space.
 - **Tab-switch performance fix**: removed blur-filter animations and forced reflow; tab changes now use lightweight compositor-only fades.
 - **SoundCloud upgrades**: trending tab, unified search, Wave stations, full playlist/album resolution, stream recovery, and download-to-library.
@@ -255,7 +255,7 @@ MoonPlayer — настольный музыкальный плеер для **�
 | 🎧 | **Нативный аудиодвижок на Rust** | Низкоуровневый вывод через cpal в shared-режиме или WASAPI Exclusive для bit-perfect USB DAC |
 | 🎚 | **64-битный float DSP и 10-полосный EQ** | ISO-эквалайзер (`32 Гц`–`16 кГц`), preamp, bit-perfect bypass и ресемплинг высокого порядка только при необходимости |
 | ☁️ | **Интеграция SoundCloud** | Лайки, плейлисты, тренды, поиск, артисты, альбомы, станции «Волна», прокси-стриминг и скачивание с ID3v2-тегами |
-| 🪟 | **Riff UI 3.3** | Плоский пристыкованный Afterlife-интерфейс: кастомный frameless-заголовок, сайдбар, нижний плейбар и квадратная правая панель текстов |
+| 🪟 | **Riff UI 3.3** | Плоский пристыкованный grounded-интерфейс: кастомный frameless-заголовок, сайдбар, нижний плейбар и квадратная правая панель текстов |
 | 💬 | **Синхронизированные тексты и караоке** | Автозагрузка текстов, поддержка `.lrc`, полноэкранный TV-караоке-режим и RTL |
 | 🎮 | **Discord Rich Presence** | Трек, исполнитель, альбом, прошедшее/оставшееся время, пауза и HD-обложки |
 | 📚 | **Быстрая локальная библиотека** | Сканер папок, парсер `music-metadata`, кэш IndexedDB, резолвер обложек, нечёткий поиск, плейлисты, избранное, история и очередь |
@@ -350,7 +350,7 @@ MoonPlayer 3.3 умеет обходить браузерный аудиовых
 
 - **Нативный аудиодвижок на Rust**: shared-режим и WASAPI Exclusive USB DAC, выбор устройства, 64-битный DSP, EQ/preamp и bit-perfect bypass.
 - **Производительность аудиодвижка**: сырой бинарный PCM IPC, плоский кольцевой буфер, конвертация вне блокировки устройства и отсутствие лишних перезапусков потока при смене трека.
-- **Редизайн Riff UI в стиле Afterlife**: frameless-заголовок, плоский сайдбар, пристыкованный плейбар, монохромные настройки и квадратная правая панель текстов.
+- **Редизайн Riff UI в плоском grounded-стиле**: frameless-заголовок, плоский сайдбар, пристыкованный плейбар, монохромные настройки и квадратная правая панель текстов.
 - **Исправления правой панели текстов**: ширина уменьшена до `280px`, убрана скруглённая карточка, закрытая панель больше не занимает место в layout.
 - **Исправление лагов при переключении вкладок**: убраны blur-анимации и принудительный reflow; переходы теперь лёгкие, только opacity/transform.
 - **Улучшения SoundCloud**: вкладка трендов, единый поиск, «Волна», полная загрузка плейлистов/альбомов, восстановление стримов и скачивание в библиотеку.

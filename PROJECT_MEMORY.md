@@ -1001,26 +1001,26 @@ npm run server       # Запуск только фонового сервера
       - Собраны артефакты `dist/MoonPlayer_3.2b_portable.zip` и `dist/MoonPlayer_3.2b_x64-setup.exe`.
 
 
-49. **Riff UI — Редизайн в стиле Afterlife (2026-12-16)**:
+49. **Riff UI — Редизайн в плоском grounded-стиле (2026-12-16)**:
     - **Окно Tauri**: в `src-tauri/src/lib.rs` добавлено `.decorations(false)`, в `src-tauri/capabilities/default.json` добавлены разрешения `core:window:allow-minimize`, `allow-toggle-maximize`, `allow-close`, `allow-start-dragging`.
     - **Кастомный топ-бар**: в `public/index.html` добавлен `.riff-titlebar` (`36px`, `#141414`, `MoonPlayer`, меню `File` с `Add files…`, `Create playlist…`, `Classic UI`, и кнопки окна `min`/`max`/`close`); удалена `.top-nav` (верхний поиск и переключатели Local/SoundCloud).
     - **Левый сайдбар**: `196px`, `#171717`, иконки заменены на MingCute (`folder-2-fill`, `playlist-fill`, `cloud-fill`, `time-fill`, `list-check-fill`, `settings-3-fill`) с текстовыми подписями и скользящим индикатором `#2b2b2b`.
-    - **Минималистичный grounded-дизайн**: в `public/riff.css` добавлен блок `AFTERLIFE GROUNDED DESIGN SYSTEM` — убран плавающий нижний док (`.playbar` пристыкован к низу на `68px`), убраны M3-блобы и jelly-анимации, плоский 3px скраббер и квадратная обложка `42x42` в `public/riff-ui.js`, добавлен инлайн-поиск `#sc-search-input` во вкладке SoundCloud.
+    - **Минималистичный grounded-дизайн**: в `public/riff.css` добавлен блок grounded-дизайна — убран плавающий нижний док (`.playbar` пристыкован к низу на `68px`), убраны M3-блобы и jelly-анимации, плоский 3px скраббер и квадратная обложка `42x42` в `public/riff-ui.js`, добавлен инлайн-поиск `#sc-search-input` во вкладке SoundCloud.
 
 
-50. **Riff UI — Settings, EQ, Right Lyrics Panel, Exclusive USB & Afterlife Animations (2026-12-16)**:
+50. **Riff UI — Settings, EQ, Right Lyrics Panel, Exclusive USB & Panel Transitions (2026-12-16)**:
     - **Exclusive USB / Native Audio Engine** (`public/script.js`, `public/moon-audio-ui.js`):
       - Подключен `window.MoonNativeAudio.install(...)` в конце `initAudioContext()` и экспортированы `initAudioContext` / `getSourceNode` в `window.MoonPlayer`.
       - Сохранение `moon_native_audio_enabled`, `moon_native_audio_mode` (`shared`/`exclusive`) и `moon_native_audio_device` в `localStorage`.
       - Разделены установка Web Audio PCM tap (`tapInstalled`) и запуск Rust-потока (`restartEngine` / `audio_start`), добавлена обработка ошибок вместо зависания на `"Starting native engine…"`.
     - **Settings & Vertical Mode** (`public/index.html`, `public/riff.css`):
-      - Меню настроек переведено на плоский стиль Afterlife (`184px` nav с иконками MingCute, `#171717` / `#262626` карточки с `align-items: stretch`, монохромные переключатели и слайдеры, горизонтальный wrap nav в вертикальном режиме `<=960px`).
+      - Меню настроек переведено на плоский grounded-стиль (`184px` nav с иконками MingCute, `#171717` / `#262626` карточки с `align-items: stretch`, монохромные переключатели и слайдеры, горизонтальный wrap nav в вертикальном режиме `<=960px`).
     - **Equalizer Modal & Sliders** (`public/riff-ui.js`, `public/riff.css`, `public/index.html`):
       - Убрана перезапись `slider.style.background = linear-gradient(...)` на `<input>` (причина инвертированных белых блоков); используется прозрачный hitbox + `--eq-fill-start`/`--eq-fill-end` от центра `0 dB` на 3px треке.
     - **Right Lyrics Panel** (`public/index.html`, `public/riff.css`):
       - Убран плавающий скругленный остров; панель пристыкована (`#171717`, `1px solid #2a2a2a`), в правом верхнем хедере размещены MingCute-кнопки Fullscreen и закрытия (`×`), выравнивание метаданных и текста переведено вправо.
-    - **Afterlife Animations** (`public/riff.css`, `public/riff-ui.js`):
-      - Добавлены `afterlifePanelEnterDown`/`Up`, `afterlifeRowIn` (с `--i` stagger при смене вкладок, секций настроек и поиске) и `afterlifeModalPop`.
+    - **Panel Transitions** (`public/riff.css`, `public/riff-ui.js`):
+      - Добавлены анимации появления панелей и строк (`--i` stagger при смене вкладок, секций настроек и поиске) и модальных окон.
 
 
 51. **Right Lyrics Panel Width & Square Dock Fix (2026-12-19)**:
@@ -1030,7 +1030,7 @@ npm run server       # Запуск только фонового сервера
 
 
 52. **MoonPlayer 3.3 — Tab Lag Fix, Branding & README Rewrite (2026-12-20)**:
-    - **Лаги при переключении вкладок**: в `public/riff-ui.js` `triggerAfterlifeAppear()` переведён с принудительного reflow (`offsetWidth`) на Web Animations API (только `opacity` + `transform`, 160 мс); в `public/riff.css` удалены blur-анимации `afterlifePanelEnterDown/Up` и `will-change: filter`, для `.content-view.active` / `.settings-section.active` отключена старая CSS-анимация.
+    - **Лаги при переключении вкладок**: в `public/riff-ui.js` функция анимации появления панелей переведена с принудительного reflow (`offsetWidth`) на Web Animations API (только `opacity` + `transform`, 160 мс); в `public/riff.css` удалены blur-анимации появления панелей и `will-change: filter`, для `.content-view.active` / `.settings-section.active` отключена старая CSS-анимация.
     - **Лаги нативного аудиодвижка**: `audio_push_raw` в `src-tauri/src/lib.rs` принимает сырой бинарный `tauri::ipc::Request` (частота/каналы в заголовках `x-audio-rate`/`x-audio-channels`); `public/moon-audio-ui.js` отправляет `Uint8Array` без `Array.from`/JSON, AudioWorklet использует переиспользуемый буфер, `onTrackChange` не вызывает `audio_reconfigure` при неизменном формате и передаёт частоту источника; `src-tauri/src/audio_engine.rs` получил плоский кольцевой `PcmBuffer` с прямым декодированием LE f32, ресемплинг/конвертация каналов вне мьютекса устройства и оптимизированный Catmull-Rom цикл.
     - **Git cleanup**: `.agents/` удалена из индекса (`git rm -r .agents`), `.agent/` и `.agents/` добавлены в `.gitignore`.
     - **Брендинг**: создан баннер `packaging/branding/banner.png` (1667×458, тёмный blurred-фон, светлая иконка-плитка с полумесяцем, заголовок, подзаголовок и 4 пилюли) в стиле AkvariumOBS.
