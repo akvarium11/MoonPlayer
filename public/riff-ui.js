@@ -104,8 +104,10 @@
       m3c.ctx.setTransform(1, 0, 0, 1, 0, 0);
       m3c.ctx.scale(px / 120, px / 120);
     }
-    if (localStorage.getItem('riff_m3_cover') !== 'false') {
+    if (localStorage.getItem('riff_m3_cover') === 'true') {
       document.body.classList.add('m3-cover-on');
+    } else {
+      document.body.classList.remove('m3-cover-on');
     }
     renderM3Frame(0);
   }
@@ -368,6 +370,7 @@
       searchInput: document.getElementById('riff-search-input'),
       searchClearBtn: document.getElementById('search-clear-btn'),
       searchIconBtn: document.getElementById('search-icon-btn'),
+      scSearchInput: document.getElementById('sc-search-input'),
       platformBtns: document.querySelectorAll('.platform-btn'),
 
       // Sidebar
@@ -377,6 +380,7 @@
       navPlaylists: document.getElementById('nav-playlists'),
       navFavorites: document.getElementById('nav-favorites'),
       navLocal: document.getElementById('nav-local'),
+      navSoundcloud: document.getElementById('nav-soundcloud'),
       navHistory: document.getElementById('nav-history'),
       navQueue: document.getElementById('nav-queue'),
       navSettings: document.getElementById('nav-settings'),
@@ -629,9 +633,51 @@
     }, duration);
   }
 
+  const VIEW_ORDER = {
+    local: 0,
+    playlists: 1,
+    soundcloud: 2,
+    history: 3,
+    queue: 4,
+    settings: 5,
+    'playlist-detail': 1,
+    album: 2,
+    artist: 2,
+    search: 2,
+  };
+  const SETTINGS_ORDER = {
+    interface: 0,
+    theme: 1,
+    audio: 2,
+    integrations: 3,
+    about: 4,
+  };
+
+  function triggerAfterlifeAppear(container, dir = 'down') {
+    if (!container || typeof container.animate !== 'function') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (container._afterlifeEnterAnim) {
+      container._afterlifeEnterAnim.cancel();
+      container._afterlifeEnterAnim = null;
+    }
+    const offset = dir === 'up' ? -8 : 8;
+    container._afterlifeEnterAnim = container.animate(
+      [
+        { opacity: 0, transform: `translate3d(0, ${offset}px, 0)` },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+      ],
+      {
+        duration: 160,
+        easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+      }
+    );
+  }
+
   // Navigation & View Switching
   function switchView(viewName, pushHistory = true) {
     closeDrawer();
+    const prevViewName = state.currentView || 'local';
+    const animDir = (VIEW_ORDER[viewName] ?? 0) >= (VIEW_ORDER[prevViewName] ?? 0) ? 'down' : 'up';
     if (pushHistory && state.currentView && state.currentView !== viewName) {
       if (!state.viewHistory) state.viewHistory = [];
       state.viewHistory.push({
@@ -714,7 +760,7 @@
       try { renderLocalView(); } catch (err) { console.error('[RiffUI] renderLocalView error:', err); }
     } else if (viewName === 'soundcloud') {
       targetView = el.viewSoundcloud;
-      targetNav = el.navLocal;
+      targetNav = el.navSoundcloud || el.navLocal;
       if (state.platform !== 'soundcloud') {
         state.platform = 'soundcloud';
         const pl = document.getElementById('platform-btn-local');
@@ -744,7 +790,10 @@
       try { renderSettingsView(); } catch (err) { console.error('[RiffUI] renderSettingsView error:', err); }
     }
 
-    if (targetView) targetView.classList.add('active');
+    if (targetView) {
+      targetView.classList.add('active');
+      triggerAfterlifeAppear(targetView, animDir);
+    }
     if (targetNav) {
       targetNav.classList.add('active');
       updateNavIndicator(targetNav);
@@ -1601,6 +1650,7 @@
     localFilteredTracks = localTracks;
     localRenderedCount = 0;
     appendLocalTracksChunk();
+    triggerAfterlifeAppear(el.localTracksList, 'down');
   }
 
 
@@ -1847,6 +1897,7 @@
       });
       el.playlistsGrid.appendChild(card);
     });
+    triggerAfterlifeAppear(el.playlistsGrid, 'down');
   }
 
   // 7. Playlist Detail View
@@ -3061,17 +3112,26 @@
 
   function initSettingsView() {
     // 1. Settings Nav Tab Switching
+    let currentSettingsCat = 'interface';
     function selectSettingsTab(cat, btnEl) {
-      const allBtns = document.querySelectorAll('.settings-nav-btn');
-      allBtns.forEach((b) => b.classList.remove('active'));
+      if (!cat) return;
+      const targetSec = document.querySelector(`.settings-section[data-cat="${cat}"]`);
+      if (cat === currentSettingsCat && targetSec && targetSec.classList.contains('active')) {
+        return;
+      }
+      const dir = (SETTINGS_ORDER[cat] ?? 0) >= (SETTINGS_ORDER[currentSettingsCat] ?? 0) ? 'down' : 'up';
+      currentSettingsCat = cat;
+      document.querySelectorAll('.settings-nav-btn').forEach((b) => b.classList.remove('active'));
       document.querySelectorAll('.settings-section').forEach((s) => s.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
       else {
         const matching = document.querySelector(`.settings-nav-btn[data-cat="${cat}"]`);
         if (matching) matching.classList.add('active');
       }
-      const targetSec = document.querySelector(`.settings-section[data-cat="${cat}"]`);
-      if (targetSec) targetSec.classList.add('active');
+      if (targetSec) {
+        targetSec.classList.add('active');
+        triggerAfterlifeAppear(targetSec, dir);
+      }
     }
 
     const navContainer = document.getElementById('settings-nav');
@@ -3083,12 +3143,6 @@
         selectSettingsTab(cat, btn);
       };
     }
-    document.querySelectorAll('.settings-nav-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cat = btn.getAttribute('data-cat');
-        selectSettingsTab(cat, btn);
-      });
-    });
 
     // 2. UI Mode Switcher
     const uiOptRiff = document.getElementById('ui-opt-riff');
@@ -3398,6 +3452,7 @@
       albSec.appendChild(scroll);
       el.searchAlbumsContainer.appendChild(albSec);
     }
+    triggerAfterlifeAppear(el.searchResultsContainer, 'down');
   }
 
   function performSearch(query) {
@@ -4003,98 +4058,37 @@
     const followSpeed = isDraggingScrubber ? 32 : 45;
     scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * followSpeed);
 
-    const padLeft = 5.5;
-    const padRight = 5.5;
+    const padLeft = 5;
+    const padRight = 5;
     const trackWidth = sw - padLeft - padRight;
     const knobCenterX = padLeft + scrubProgress * trackWidth;
-
-    if (scrubPrevKnobX === null) scrubPrevKnobX = knobCenterX;
-    const deltaX = knobCenterX - scrubPrevKnobX;
-    scrubPrevKnobX = knobCenterX;
-
-    const k = (2 * Math.PI) / 42;
-    const isPlaying = window.MoonPlayer ? window.MoonPlayer.isPlaying() : false;
-
-    // Smooth wave appearance / disappearance on play / pause
-    const targetAmp = isPlaying ? 4.5 : 0.0;
-    const ampSpeed = isPlaying ? 5.5 : 6.5;
-    state.waveAmplitude = state.waveAmplitude !== undefined ? state.waveAmplitude : 0.0;
-    state.waveAmplitude += (targetAmp - state.waveAmplitude) * Math.min(1, dt * ampSpeed);
-    if (Math.abs(state.waveAmplitude - targetAmp) < 0.005) {
-      state.waveAmplitude = targetAmp;
-    }
-
-    if (isDraggingScrubber) {
-      scrubPhase += deltaX * k;
-    } else if (isPlaying || state.waveAmplitude > 0.01) {
-      scrubPhase += 3.5 * dt;
-    }
-
-    const knobW = isDraggingScrubber ? 9 : 7.5;
-    const knobH = isDraggingScrubber ? 22 : 18;
-    const knobR = isDraggingScrubber ? 4.5 : 3.75;
-    const knobLeft = knobCenterX - knobW / 2;
-    const waveStart = padLeft;
-    const waveEnd = knobLeft - 4.5;
-    const inactiveStart = knobCenterX + knobW / 2 + 4;
-    const inactiveEnd = sw - padRight;
     const centerY = sh / 2;
 
-    const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim() || '#D0BCFF';
-    const dimColor = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface-container-highest').trim() || '#333438';
+    const isHovering = el.scrubberTrack.matches(':hover');
+    const trackH = 3;
+    const activeColor = '#e5e5e5';
+    const inactiveColor = '#2c2c2c';
 
     // Inactive background track
-    if (inactiveEnd > inactiveStart) {
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      ctx.beginPath();
-      ctx.lineWidth = 8;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = dimColor;
-      ctx.moveTo(inactiveStart, centerY);
-      ctx.lineTo(inactiveEnd, centerY);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Active squiggly wave track
-    if (waveEnd > waveStart) {
-      ctx.beginPath();
-      ctx.lineWidth = 8;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = primaryColor;
-
-      if (state.waveAmplitude <= 0.01) {
-        ctx.moveTo(waveStart, centerY);
-        ctx.lineTo(waveEnd, centerY);
-      } else {
-        const waveLen = waveEnd - waveStart;
-        const taper = Math.min(22, waveLen * 0.35);
-        const step = 2;
-        ctx.moveTo(waveStart, centerY);
-        for (let x = waveStart; x <= waveEnd; x += step) {
-          const angle = scrubPhase - (waveEnd - x) * k;
-          let env = 1.0;
-          if (taper > 0) {
-            const dLeft = x - waveStart;
-            const dRight = waveEnd - x;
-            if (dLeft < taper) env = Math.min(env, dLeft / taper);
-            if (dRight < taper) env = Math.min(env, dRight / taper);
-            env = env * env * (3 - 2 * env);
-          }
-          const y = centerY + Math.sin(angle) * (state.waveAmplitude * env);
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(waveEnd, centerY);
-      }
-      ctx.stroke();
-    }
-
-    // Knob
     ctx.beginPath();
-    ctx.roundRect(knobLeft, centerY - knobH / 2, knobW, knobH, knobR);
-    ctx.fillStyle = primaryColor;
+    ctx.roundRect(padLeft, centerY - trackH / 2, trackWidth, trackH, trackH / 2);
+    ctx.fillStyle = inactiveColor;
+    ctx.fill();
+
+    // Active filled track
+    const activeW = Math.max(0, knobCenterX - padLeft);
+    if (activeW > 0.5) {
+      ctx.beginPath();
+      ctx.roundRect(padLeft, centerY - trackH / 2, activeW, trackH, trackH / 2);
+      ctx.fillStyle = activeColor;
+      ctx.fill();
+    }
+
+    // Subtle thumb dot (expands on hover/drag)
+    const knobR = isDraggingScrubber ? 5.5 : (isHovering ? 4.5 : 3);
+    ctx.beginPath();
+    ctx.arc(knobCenterX, centerY, knobR, 0, Math.PI * 2);
+    ctx.fillStyle = '#f5f5f5';
     ctx.fill();
   }
 
@@ -4294,6 +4288,11 @@
           const val = parseFloat(e.target.value);
           const valEl = band.querySelector('.eq-band-val');
           if (valEl) valEl.textContent = `${val > 0 ? '+' : ''}${val.toFixed(1)} dB`;
+          const min = parseFloat(slider.min || -12);
+          const max = parseFloat(slider.max || 12);
+          const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+          slider.style.setProperty('--eq-fill-start', `${Math.min(50, pct)}%`);
+          slider.style.setProperty('--eq-fill-end', `${Math.max(50, pct)}%`);
           slider.style.background = 'transparent';
           if (window.MoonPlayer && typeof window.MoonPlayer.setEqGain === 'function') {
             window.MoonPlayer.setEqGain(idx, val);
@@ -4415,7 +4414,9 @@
         const min = parseFloat(slider.min || -12);
         const max = parseFloat(slider.max || 12);
         const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
-        slider.style.background = `linear-gradient(to right, var(--md-sys-color-primary, #D0BCFF) 0%, var(--md-sys-color-primary, #D0BCFF) ${pct}%, var(--md-sys-color-surface-container-highest, #333438) ${pct}%, var(--md-sys-color-surface-container-highest, #333438) 100%)`;
+        slider.style.setProperty('--eq-fill-start', `${Math.min(50, pct)}%`);
+        slider.style.setProperty('--eq-fill-end', `${Math.max(50, pct)}%`);
+        slider.style.background = 'transparent';
       }
       if (valEl) valEl.textContent = `${val > 0 ? '+' : ''}${Number(val).toFixed(1)} dB`;
     });
@@ -4441,7 +4442,8 @@
       const min = parseFloat(riffPreampSlider.min || -12);
       const max = parseFloat(riffPreampSlider.max || 12);
       const pct = Math.max(0, Math.min(100, ((preampVal - min) / (max - min)) * 100));
-      riffPreampSlider.style.background = `linear-gradient(to right, var(--md-sys-color-primary, #D0BCFF) 0%, var(--md-sys-color-primary, #D0BCFF) ${pct}%, var(--md-sys-color-surface-container-highest, #333438) ${pct}%, var(--md-sys-color-surface-container-highest, #333438) 100%)`;
+      riffPreampSlider.style.setProperty('--slider-pct', `${pct}%`);
+      riffPreampSlider.style.background = 'transparent';
     }
     if (riffPreampVal) riffPreampVal.textContent = `${preampVal > 0 ? '+' : ''}${Number(preampVal).toFixed(1)} dB`;
 
@@ -4699,52 +4701,76 @@
       });
     }
 
-    // 2. Window Controls for Tauri
-    const getTauriWin = () => {
+    // 2. Window Controls for Tauri (Afterlife frameless titlebar)
+    const invokeWindow = (action) => {
       try {
-        if (window.__TAURI__?.window?.getCurrentWindow) return window.__TAURI__.window.getCurrentWindow();
-        if (window.__TAURI__?.webviewWindow?.getCurrentWebviewWindow) return window.__TAURI__.webviewWindow.getCurrentWebviewWindow();
-        if (window.__TAURI_INTERNALS__) return window.__TAURI_INTERNALS__;
+        const win = window.__TAURI__?.window?.getCurrentWindow?.()
+          || window.__TAURI__?.webviewWindow?.getCurrentWebviewWindow?.();
+        if (win) {
+          if (action === 'min' && typeof win.minimize === 'function') return win.minimize();
+          if (action === 'max' && typeof win.toggleMaximize === 'function') return win.toggleMaximize();
+          if (action === 'close' && typeof win.close === 'function') return win.close();
+          if (action === 'drag' && typeof win.startDragging === 'function') return win.startDragging();
+        }
+        const tauriInvoke = window.__TAURI_INTERNALS__?.invoke;
+        if (typeof tauriInvoke === 'function') {
+          const cmdMap = {
+            min: 'plugin:window|minimize',
+            max: 'plugin:window|toggle_maximize',
+            close: 'plugin:window|close',
+            drag: 'plugin:window|start_dragging',
+          };
+          const cmd = cmdMap[action];
+          if (cmd) return tauriInvoke(cmd, { label: 'main' }).catch(() => {});
+        }
       } catch (_) {}
-      return null;
+      if (action === 'close') window.close();
     };
 
     if (el.btnMinimize) {
-      el.btnMinimize.addEventListener('click', () => {
-        const win = getTauriWin();
-        if (win && typeof win.minimize === 'function') win.minimize();
-      });
+      el.btnMinimize.addEventListener('click', () => invokeWindow('min'));
     }
     if (el.btnMaximize) {
-      el.btnMaximize.addEventListener('click', () => {
-        const win = getTauriWin();
-        if (win && typeof win.toggleMaximize === 'function') win.toggleMaximize();
-      });
+      el.btnMaximize.addEventListener('click', () => invokeWindow('max'));
     }
     if (el.btnClose) {
-      el.btnClose.addEventListener('click', () => {
-        const win = getTauriWin();
-        if (win && typeof win.close === 'function') win.close();
-        else window.close();
-      });
+      el.btnClose.addEventListener('click', () => invokeWindow('close'));
     }
 
     // 3. Navigation Rail items
     if (el.navPlaylists) el.navPlaylists.addEventListener('click', () => switchView('playlists'));
     if (el.navFavorites) el.navFavorites.addEventListener('click', () => switchView('favorites'));
-    if (el.navLocal) {
-      el.navLocal.addEventListener('click', () => {
-        if (state.platform === 'soundcloud') {
-          switchView('soundcloud');
-        } else {
-          switchView('local');
-        }
-      });
-    }
+    if (el.navLocal) el.navLocal.addEventListener('click', () => switchView('local'));
     if (el.navHistory) el.navHistory.addEventListener('click', () => switchView('history'));
     if (el.navSoundcloud) el.navSoundcloud.addEventListener('click', () => switchView('soundcloud'));
     if (el.navQueue) el.navQueue.addEventListener('click', () => switchView('queue'));
     if (el.navSettings) el.navSettings.addEventListener('click', () => switchView('settings'));
+
+    // Inline SoundCloud search
+    if (el.scSearchInput) {
+      let scInlineTimer = null;
+      const runScSearch = () => {
+        const val = el.scSearchInput.value.trim();
+        if (!val) {
+          if (state.currentView === 'search') switchView('soundcloud');
+          return;
+        }
+        state.platform = 'soundcloud';
+        switchView('search');
+        performSearch(val);
+      };
+      el.scSearchInput.addEventListener('input', () => {
+        clearTimeout(scInlineTimer);
+        scInlineTimer = setTimeout(runScSearch, 320);
+      });
+      el.scSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(scInlineTimer);
+          runScSearch();
+        }
+      });
+    }
 
     // Top Header Platform Switcher (Local vs SoundCloud)
     const platformBtnLocal = document.getElementById('platform-btn-local');

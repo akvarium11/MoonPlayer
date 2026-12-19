@@ -1,514 +1,464 @@
-<a id="readme-top" name="readme-top"></a>
+<p align="center">
+  <img src="packaging/branding/banner.png" alt="MoonPlayer — настольный музыкальный плеер с нативным аудиодвижком" width="100%">
+</p>
 
-<div align="center">
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-111?style=flat-square" alt="License GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20x64-111?style=flat-square" alt="Windows x64">
+  <img src="https://img.shields.io/badge/shell-Tauri%20v2%20%2F%20Rust-111?style=flat-square" alt="Tauri v2 / Rust">
+  <img src="https://img.shields.io/badge/audio-native%20WASAPI%20%2F%20cpal-111?style=flat-square" alt="Native WASAPI / cpal">
+  <img src="https://img.shields.io/badge/version-3.3-111?style=flat-square" alt="Version 3.3">
+</p>
 
-<img src="https://files.catbox.moe/blni3p.png" width="120" height="120" alt="MoonPlayer Logo" />
-
-# ✨ MoonPlayer
-
-### *Elevate your local music listening experience.*
-A sleek, modern desktop audio player featuring an interactive Dynamic Island, 10-Band Graphic Equalizer, real-time Discord Rich Presence, and audiophile lossless playback.
-
-[![GitHub License](https://img.shields.io/github/license/akvarium11/MoonPlayer?style=for-the-badge&color=7c3aed)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/akvarium11/MoonPlayer?style=for-the-badge&color=eab308)](https://github.com/akvarium11/MoonPlayer/stargazers)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20Android-0078D6?style=for-the-badge&logo=windows)](https://github.com/akvarium11/MoonPlayer)
-[![Tauri](https://img.shields.io/badge/Tauri-v2-24C8D8?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app)
-[![Android](https://img.shields.io/badge/Android-Companion%20App-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/akvarium11/MoonPlayer/releases/latest)
-[![Node.js](https://img.shields.io/badge/Node.js-Express%205-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
-[![Discord RPC](https://img.shields.io/badge/Discord-Rich%20Presence-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com)
+<p align="center">
+  <a href="#english"><b>English</b></a> &nbsp;&bull;&nbsp; <a href="#russian"><b>Русский</b></a>
+</p>
 
 ---
 
-### [ 🌐 Read in English ](#english) &nbsp;&nbsp;•&nbsp;&nbsp; [ 🇷🇺 Читать на русском ](#russian)
+<a id="english"></a>
+## English
+
+[Переключиться на русский](#russian)
+
+### Overview
+
+MoonPlayer is a desktop music player for **local libraries and SoundCloud**, built on **Tauri v2 + Rust** with a lightweight Node.js backend and a custom HTML/CSS/JS interface. Version **3.3** introduces the grounded **Riff UI**, a native Rust audio engine with **WASAPI Exclusive / bit-perfect USB DAC** output, a redesigned right lyrics panel, and a new set of playback and interface fixes.
+
+| | Feature | Purpose |
+|---|---|---|
+| 🎧 | **Native Rust Audio Engine** | Low-level output through cpal shared mode or WASAPI Exclusive for bit-perfect USB DAC playback |
+| 🎚 | **64-bit Float DSP & 10-Band EQ** | ISO equalizer (`32 Hz`–`16 kHz`), preamp, bit-perfect bypass, and high-order resampling only when needed |
+| ☁️ | **SoundCloud Integration** | Likes, playlists, trending, search, artists, albums, Wave stations, streaming proxy, and downloads with ID3v2 tags |
+| 🪟 | **Riff UI 3.3** | Flat, docked Afterlife-style desktop layout with a custom frameless titlebar, sidebar, docked playbar, and square right lyrics panel |
+| 💬 | **Synced Lyrics & Karaoke** | Auto-fetched synced lyrics, `.lrc` support, fullscreen TV karaoke mode, and RTL handling |
+| 🎮 | **Discord Rich Presence** | Track, artist, album, elapsed/remaining time, pause state, and resolved high-resolution artwork |
+| 📚 | **Fast Local Library** | Folder scanner, `music-metadata` parser, IndexedDB cache, cover resolver, fuzzy search, playlists, favorites, history, and queue |
 
 ---
 
-</div>
+### Screenshots
 
-<br/>
+<p align="center">
+  <img src="assets/screenshot_library.jpg" alt="MoonPlayer 3.3 — local library in Riff UI" width="100%">
+</p>
 
-# <a id="english" name="english"></a><a id="header-en" name="header-en"></a>🇺🇸 English
+<p align="center"><i>Local library with the grounded Riff UI, custom titlebar, and flat docked playbar.</i></p>
 
-> **Quick Navigation:**  
-> [ 📸 Screenshots ](#screenshots-en) &nbsp;•&nbsp; [ 🌟 Features ](#features-en) &nbsp;•&nbsp; [ 🏗️ Architecture ](#architecture-en) &nbsp;•&nbsp; [ 🚀 Installation ](#installation-en) &nbsp;•&nbsp; [ 📖 How to Use ](#usage-en) &nbsp;•&nbsp; [ 🇷🇺 Перейти на русский ](#russian)
+<p align="center">
+  <img src="assets/screenshot_soundcloud.jpg" alt="MoonPlayer 3.3 — SoundCloud discovery" width="100%">
+</p>
 
----
+<p align="center"><i>SoundCloud likes, playlists, and trending tracks with inline search and streaming.</i></p>
 
-## <a id="screenshots-en" name="screenshots-en"></a>📸 Screenshots Showcase
+<p align="center">
+  <img src="assets/screenshot_album.jpg" alt="MoonPlayer 3.3 — album view and expanded Dynamic Island" width="100%">
+</p>
 
-<div align="center">
-
-### 🌌 Main Library & Album Explorer
-*Dark glassmorphic UI, artist list, fuzzy search, and clean lossless FLAC badges.*
-<br/>
-<img src="https://files.catbox.moe/n8mnpw.png" alt="MoonPlayer Main Interface" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);" />
-
-<br/><br/>
-
-### ☁️ SoundCloud Streaming, Wave & Unified Discovery
-*Search and stream tracks, full playlists, albums, and artist discographies directly from SoundCloud with automatic similar track Wave stations and lossless UI.*
-<br/>
-<img src="https://files.catbox.moe/sd5f97.png" alt="MoonPlayer SoundCloud Showcase" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);" />
-
-<br/><br/>
-
-### 🏝️ Interactive Dynamic Island (Expanded View)
-*Floating Dynamic Island with spinning vinyl turntable, real-time audio spectrum visualizer, synced lyrics, and queue.*
-<br/>
-<img src="https://files.catbox.moe/b8wvng.png" alt="MoonPlayer Dynamic Island" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);" />
-
-<br/><br/>
-
-### 📱 Android Mobile Companion App
-*Mobile-optimized interface featuring a floating Dynamic Island, background playback service with lock screen MediaSession controls, local storage library scanner, and touch-adapted navigation.*
-<br/>
-<img src="https://raw.githubusercontent.com/akvarium11/MoonPlayer/main/assets/preview_mobile.jpg" alt="MoonPlayer Android App" width="380" style="border-radius: 24px; border: 4px solid rgba(255,255,255,0.1); box-shadow: 0 16px 40px rgba(0,0,0,0.7);" />
-
-</div>
-
-<br/>
+<p align="center"><i>Album view with the expanded Dynamic Island, spinning artwork, visualizer, and queue controls.</i></p>
 
 ---
 
-## <a id="features-en" name="features-en"></a>🌟 Key Features
+### Features
 
-| Feature | Description |
-| :--- | :--- |
-| ☁️ **SoundCloud Streaming & Discovery** | Seamless ad-free streaming via SoundCloud API v2. Explore your personal likes and playlists, browse full artist discographies, listen to algorithmic Wave stations of similar tracks, and download tracks with ID3 tags directly into your local library. |
-| 🏝️ **Floating Dynamic Island** | Responsive capsule floating at the top. Expands into a full-featured player with spinning vinyl animation, live audio visualizer, timeline scrub, lyrics switcher, and queue drawer. Compact mode displays mini-waveforms and track info. |
-| 📱 **Android Companion App** | Official **MoonPlayer.apk** for Android 7.0+ (API 24–34). Features foreground background audio service, notification drawer & lock screen controls (MediaSession API), hardware volume key support, local device music scanner, and touch-optimized Dynamic Island navigation. |
-| 🎚️ **10-Band ISO Equalizer** | Studio-grade Web Audio API equalizer covering standard ISO frequencies (`32Hz` to `16kHz`). Features Preamp gain control (`-12dB` to `+12dB`), live spline curve (АЧХ) canvas, 10 crafted presets, and custom preset saving. |
-| 💎 **Lossless & Multi-Format** | First-class support for **FLAC Lossless** audio with an elegant `[F]` vector badge, plus `.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.opus`, and `.webm`. |
-| 🎮 **Discord Rich Presence** | Automatically updates your Discord status with current track title, artist, album name, elapsed & remaining playback time, pause detection, and dynamic high-res album covers via Deezer, iTunes, and Last.fm. |
-| 🔍 **Smart Fuzzy Search** | Typo-tolerant, instantaneous search powered by **Fuse.js**. Quickly search across songs, artists, and albums without missing a beat. |
-| ⚡ **IndexedDB Metadata Engine** | Scans massive local music libraries in seconds. Caches parsed ID3 tags and album artwork in the browser's IndexedDB for zero-lag subsequent launches. |
-| 🎨 **Aesthetic Customization** | Vibrant accent presets (Neon Green, Pink, Electric Blue, Purple, Sunset Orange, Minimalist White) plus a custom color picker. Upload your own wallpapers with customizable blur and opacity. |
-| 📜 **Synchronized Lyrics (.lrc)** | Real-time karaoke-style lyrics display synced directly with playback inside the expanded island. |
-| ⏱️ **Sleep Timer** | Built-in shutdown countdown timers (15, 30, 45, 60 minutes) to gently pause your music when heading to sleep. |
-| 🪟 **Tauri v2 Native Architecture** | Powered by ultra-lightweight **Tauri v2** & Rust desktop shell with Edge WebView2 on Windows and WebKit2GTK on Linux, replacing heavy Electron with instant launch, minimal RAM, and native OS integration. |
+#### 🎧 Native Rust Audio Engine
+
+MoonPlayer 3.3 can bypass the browser's audio output and send decoded PCM directly to a Rust output engine (`src-tauri/src/audio_engine.rs`):
+
+- **Shared mode** through **cpal** (WASAPI on Windows, ALSA/CoreAudio on other desktop platforms).
+- **Exclusive USB mode** through direct Windows **WASAPI `IAudioClient`** exclusive rendering (`wasapi_exclusive.rs`) for bit-perfect output to USB DACs.
+- **64-bit float DSP chain** with 10-band ISO equalizer, preamp, volume, and mixing.
+- **Bit-perfect bypass** when EQ is disabled, volume is 100%, and the source rate matches the output rate.
+- **Zero-resampling fast path** when rates match; otherwise a **Catmull-Rom cubic Hermite** resampler with anti-aliasing is used.
+- **Jitter buffer** (`180 ms` shared / `60 ms` exclusive) and automatic **shared-mode fallback** if exclusive access is refused.
+- **Low-latency PCM path**: flat ring buffer, raw binary Tauri IPC (no JSON number arrays), resampling outside the device lock, and no redundant output restarts when the track format is unchanged.
+- **Device picker** showing available output devices, sample rates, bit depths, and exclusive capability.
+- **AudioWorklet PCM tap**: the Web Audio graph remains the source/tap for visualizers while browser output is muted and PCM is streamed to Rust over IPC.
+
+Configure it in **Settings → Audio → Native Audio Engine**: enable the engine, choose a device, and switch between **Shared** and **Exclusive USB (bit-perfect)**. On non-Tauri/browser builds, MoonPlayer falls back to standard browser audio.
+
+#### 🪟 Riff UI 3.3 — Grounded Desktop Layout
+
+- Custom **frameless titlebar** with native minimize, maximize, and close controls.
+- Flat **196px sidebar** with MingCute icons and sliding active indicator.
+- **Docked playbar** flush with the bottom edge, flat 3px scrubber, and monochrome controls.
+- **Right lyrics panel** at `280px`, square corners, no floating card, and docked artwork/meta/lyrics sections.
+- **Compositor-only tab transitions** using Web Animations API opacity/transform fades — no blur filters, no forced reflow.
+- **Settings** with Interface, Theme, Audio, Integrations, and About sections, UI/font scaling, theme palettes, and custom background images.
+
+#### ☁️ SoundCloud
+
+- Unified **SoundCloud** tab with **Liked tracks**, **Liked playlists**, and **Trending**.
+- Search across tracks, albums, playlists, and artists.
+- Artist profiles with discography and top tracks.
+- Album and playlist views with full track resolution (including large playlists).
+- **Wave** stations of similar tracks from any SoundCloud song.
+- Server-side stream proxy with HTTP Range support for seeking and Web Audio compatibility.
+- Download tracks into the local library with generated ID3v2 tags and `500×500` artwork.
+- OAuth token stored only on the local server in `soundcloud_config.json` (never returned to the client).
+
+#### 💬 Lyrics, Karaoke & Playback
+
+- Synced lyrics loaded from `.lrc` files or fetched from LRCLIB.
+- Clickable lyric lines for seeking, active-line highlighting, and blur/distance transitions.
+- **Fullscreen TV karaoke mode** with output device display and RTL lyric support.
+- Dynamic Island: compact and expanded modes, spinning vinyl artwork, live spectrum visualizer, queue, lyrics, lock, shuffle, repeat, and sleep timer.
+- Playlists, favorites, history, queue management, duplicate removal, multi-select, and drag-friendly browsing.
+
+#### 🎮 Discord Rich Presence
+
+- Shows current track, artist, album, elapsed/remaining time, and pause state.
+- Resolves high-resolution cover art through Deezer, iTunes Search, and Last.fm with local caching.
+- Handles Discord disconnects and socket health without interrupting playback.
+
+#### 📚 Library & Discovery
+
+- Local folder scanner supporting `.flac`, `.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.opus`, and `.webm`.
+- FLAC lossless vector badge `[F]` and SoundCloud badge in track rows, search, queue, and Dynamic Island.
+- `music-metadata` parsing on the Node.js backend plus IndexedDB metadata/artwork caching in the UI.
+- **Fuse.js** fuzzy search across tracks, artists, and albums.
+- Album, artist, and playlist detail views with sorting and contextual actions.
 
 ---
 
-## <a id="architecture-en" name="architecture-en"></a>🏗️ Architecture
+### What's New in 3.3
 
+- **Native Rust audio engine** with shared and WASAPI Exclusive USB DAC output, device picker, 64-bit DSP, EQ/preamp, and bit-perfect bypass.
+- **Audio engine performance**: raw binary PCM IPC, flat ring buffer, conversion outside the device lock, and no redundant stream restarts on track changes.
+- **Riff UI / Afterlife grounded redesign**: frameless titlebar, flat sidebar, docked playbar, monochrome settings, and square docked right lyrics panel.
+- **Right lyrics panel fixes**: width reduced to `280px`, rounded lyrics card removed, and closed panel no longer reserves layout space.
+- **Tab-switch performance fix**: removed blur-filter animations and forced reflow; tab changes now use lightweight compositor-only fades.
+- **SoundCloud upgrades**: trending tab, unified search, Wave stations, full playlist/album resolution, stream recovery, and download-to-library.
+- **Karaoke fixes**: fullscreen lyrics clipping, icon/text stretching, output device display, and RTL handling.
+- **Stability fixes**: audio device detection, Discord RPC reconnect handling, track-click registration, and metadata cache improvements.
+
+---
+
+### Architecture
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         Tauri v2 Desktop Shell (Rust)                        │
+│  • Frameless window, custom titlebar, single-instance + window controls      │
+│  • Bundled Node.js backend supervisor (port 7644)                            │
+│  • Native Audio Engine: cpal shared / WASAPI Exclusive, 64-bit DSP, 10-band  │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ IPC + local HTTP
+┌───────────────────────────────▼──────────────────────────────────────────────┐
+│                       Frontend UI (HTML5 / CSS3 / ES6+)                      │
+│  • Riff UI + Dynamic Island • 10-band EQ + visualizer • Lyrics/Karaoke       │
+│  • IndexedDB metadata cache • Fuse.js search • Playlists / history / queue   │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ REST API / static / stream proxy
+┌───────────────────────────────▼──────────────────────────────────────────────┐
+│                        Backend Service (Node.js + Express)                   │
+│  • Library scanner + music-metadata • Cover resolver (Deezer / iTunes / Last.fm) │
+│  • SoundCloud API v2 proxy + downloads + ID3v2 tagging                       │
+│  • Discord RPC client • Persistent JSON configuration                        │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
-┌───────────────────────────────────────────────┬───────────────────────────────────────────────┐
-│           Desktop Shell / Launcher            │               Android Companion               │
-│   • Tauri v2 Standalone (src-tauri Rust)      │   • Native Android APK (API 24–34)            │
-│   • C++ Native Wrapper (WebView2 / WebKitGTK) │   • Android AudioService & MediaSession       │
-└───────────────────────┬───────────────────────┴───────────────────────┬───────────────────────┘
-                        │                                               │
-                        ▼                                               ▼
-┌───────────────────────────────────────────────────────────────────────────────────────────────┐
-│                               Frontend UI (HTML5 / CSS3 / ES6+)                               │
-│   • Dynamic Island (Compact Capsule & Expanded Vinyl Turntable)                               │
-│   • Web Audio API 10-Band Equalizer & Visualizer Spectrum Canvas                              │
-│   • IndexedDB Metadata & Artwork Caching                                                      │
-│   • Fuse.js Typo-Tolerant Search & .LRC Lyrics Parser                                         │
-│   • Touch Gestures & Responsive Mobile Viewport Overlays                                      │
-└───────────────────────▲───────────────────────────────────────────────▲───────────────────────┘
-                        │                                               │
-                        ▼                                               ▼
-┌───────────────────────────────────────────────┐ ┌─────────────────────────────────────────────┐
-│      Backend Service (Node.js + Express)      │ │          Android System Framework           │
-│   • Local Directory Scanner & File Watcher    │ │   • MediaSession & Foreground Service       │
-│   • Discord RPC Client (discord_presence.js)  │ │   • Native Storage Access (MediaStore API)  │
-│   • High-Res Artwork Resolver (Deezer, etc.)  │ │   • Hardware Volume & Headset Hook Events   │
-│   • Persistent JSON Settings                  │ │   • Zero-Lag Hardware Accelerated WebView   │
-└───────────────────────────────────────────────┘ └─────────────────────────────────────────────┘
+
+---
+
+### Installation & Downloads
+
+Official release packages for **MoonPlayer 3.3**:
+
+```text
+MoonPlayer_3.3_x64-setup.exe    Windows NSIS installer
+MoonPlayer_3.3_portable.zip     Portable standalone archive
 ```
 
----
-
-## <a id="installation-en" name="installation-en"></a>🚀 Quick Start & Installation
-
-### Option 1: Standalone Desktop App (Recommended for Windows)
-No runtime dependencies or Node.js required on user PCs:
-- **Installer**: Download **`MoonPlayer_3.0.0_x64-setup.exe`** from [Latest Release](https://github.com/akvarium11/MoonPlayer/releases/latest) for automatic installation with Start Menu and Desktop shortcuts.
-- **Portable**: Download **`MoonPlayer_3.0.0_portable.zip`**, extract anywhere, and launch `moonplayer.exe`.
+- **Installer:** Download from [Latest Release](https://github.com/akvarium11/MoonPlayer/releases/latest), run the setup, and launch MoonPlayer from the Start Menu or Desktop shortcut.
+- **Portable:** Unpack `MoonPlayer_3.3_portable.zip`, open the `MoonPlayer-portable` folder, and run `moonplayer.exe`.
+- No Node.js, Python, or extra runtimes are required on user machines — the portable/installer builds bundle the backend runtime.
 
 ---
 
-### Option 2: 📱 Android Mobile Companion App
-Take your music and SoundCloud streaming anywhere on your smartphone:
-1. Download **`MoonPlayer.apk`** from [Latest Release](https://github.com/akvarium11/MoonPlayer/releases/latest).
-2. Install the APK on your Android device (Android 7.0+ / API 24–34).
-3. Grant audio storage access when prompted to automatically scan your device's music files.
-4. Enjoy continuous background playback, lock screen media controls, and the touch-adapted Dynamic Island!
+### Quick Start
+
+1. Launch MoonPlayer.
+2. Open **Settings → Interface** if you want to switch between **Riff UI** and the classic layout, change UI scale, or adjust font scale.
+3. Open **Settings → Audio** to configure **Native Audio Engine**, pick an output device, and choose **Shared** or **Exclusive USB (bit-perfect)**.
+4. Go to **My files** and click **Add files** (or add a music folder in Settings) to index your local library.
+5. Click any track to play. Use the bottom playbar or expand the **Dynamic Island** at the top for artwork, visualizer, lyrics, queue, and playback controls.
+6. Open the right **Lyrics** panel from the playbar to see synced lyrics and fullscreen karaoke controls.
+
+#### ☁️ Connecting SoundCloud
+
+1. Open **Settings → Integrations** and enable **SoundCloud**.
+2. Get your personal `oauth_token`:
+   - Sign in at [soundcloud.com](https://soundcloud.com).
+   - Open Developer Tools (`F12`) → **Application** (or **Storage** in Firefox) → **Cookies** → `https://soundcloud.com`.
+   - Copy the value of the `oauth_token` cookie (starts with `2-`).
+3. Paste the token into the SoundCloud **OAuth Token** field and click **Save** (or use **Sign in**).
+4. Once connected, use the **SoundCloud** tab for liked tracks, liked playlists, trending, search, artist/album pages, Wave stations, and downloads.
 
 ---
 
-### Option 3: Running from Source (Developers)
+### Building from Source
 
-#### Prerequisites
-- [Node.js](https://nodejs.org/) (version 18 or higher recommended)
-- [npm](https://www.npmjs.com/)
+Requirements:
 
-#### Setup
+- Windows 10/11 x64
+- [Node.js](https://nodejs.org/) 18+
+- [Rust](https://rustup.rs/) with the Tauri v2 prerequisites (WebView2 Runtime and MSVC build tools)
+- npm
+
 ```bash
-# 1. Clone the repository
 git clone https://github.com/akvarium11/MoonPlayer.git
-
-# 2. Navigate to project root
 cd MoonPlayer
-
-# 3. Install dependencies
 npm install
 
-# 4. Start the application
+# Development (Tauri dev, backend server on http://localhost:7644)
 npm start
-```
 
-#### Build Standalone Executables (Tauri v2)
-```bash
-# Build standalone desktop binary with Tauri
+# Debug desktop build
+npm run build:debug
+
+# Release build: Tauri release + portable ZIP + NSIS installer
 npm run build
-# or
-npm run tauri:build
 ```
 
----
+Build outputs are written to `dist/`:
 
-### Option 4: Lightweight Native C++ Launcher (WebView2 / WebKitGTK)
-
-<details>
-<summary><b>Click to expand C++ compilation instructions</b></summary>
-
-#### 🪟 Windows (MinGW / GCC)
-Make sure you have MinGW with `g++` and `windres` installed:
-```cmd
-# 1. Compile Windows resource icon
-windres resources.rc -o resources.o
-
-# 2. Compile launcher binary
-g++ -std=c++17 launcher.cpp resources.o -o MoonPlayer.exe -Iwebview2_sdk/build/native/include -lws2_32 -lole32 -lversion -lshlwapi -luuid -luser32 -lgdi32 -ldwmapi -mwindows -municode
-
-# 3. Clean up object file
-del resources.o
+```text
+dist/MoonPlayer_3.3_x64-setup.exe
+dist/MoonPlayer_3.3_portable.zip
 ```
 
-#### 🐧 Linux (GTK3 / WebKit2GTK)
-Install developer headers:
-- **Ubuntu/Debian**: `sudo apt install build-essential libgtk-3-dev libwebkit2gtk-4.0-dev`
-- **Fedora**: `sudo dnf install gcc-c++ gtk3-devel webkit2gtk3-devel`
-- **Arch Linux**: `sudo pacman -S gcc gtk3 webkit2gtk`
+To run only the backend server:
 
-Compile launcher:
 ```bash
-chmod +x build_linux.sh
-./build_linux.sh
-```
-</details>
-
----
-
-## <a id="usage-en" name="usage-en"></a>📖 How to Use
-
-1. **Launch MoonPlayer** via the executable.
-2. Click the **Settings** icon (⚙️) in the top-right corner.
-3. In **Server Music Folders**, enter the absolute path to your local music directory (e.g. `D:\Music` or `/home/user/Music`) and click **ADD**.
-4. Close settings. MoonPlayer will automatically index your songs, fetch artwork, and populate your library.
-5. Click on any track or album to start playing. Click the **Dynamic Island** at the top to expand the player, switch lyrics, adjust the equalizer, or view your queue!
-
-<br/>
-
-### ☁️ Connecting SoundCloud (How to get your OAuth Token)
-
-MoonPlayer integrates directly with SoundCloud to let you search, stream, generate Wave stations of similar tracks, and download music without third-party ads.
-
-1. Open MoonPlayer **Settings** (⚙️).
-2. Enable the **SoundCloud** toggle.
-3. Obtain your personal `oauth_token`:
-   - In any web browser (Chrome, Edge, Firefox), navigate to [soundcloud.com](https://soundcloud.com) and log in to your account.
-   - Press <kbd>F12</kbd> (or right-click -> *Inspect*) to open Developer Tools.
-   - Go to the **Application** tab (or **Storage** in Firefox) -> Expand **Cookies** -> Select `https://soundcloud.com`.
-   - In the cookie list, search for `oauth_token`.
-   - Copy the cookie value (starts with `2-` e.g., `2-325...`).
-4. Paste the token into the **OAuth Token** field in MoonPlayer Settings and click **SAVE**.
-5. Once connected, your username and avatar will appear with a green status indicator. You can now browse your personal likes, created playlists, search tracks/artists/albums, launch "Wave" stations on any song, or download songs directly to your library!
-
-<br/>
-
-### 📱 Using MoonPlayer on Android
-
-1. **Install and Open**: Launch **MoonPlayer.apk** on your Android device.
-2. **Instant Local Scan**: Grant audio/media access on startup. The app automatically indexes all songs and folders on your device or SD card (`.flac`, `.mp3`, `.wav`, `.m4a`, `.ogg`, `.opus`) without needing any desktop server.
-3. **SoundCloud on Mobile**: Enter Settings (⚙️), paste your SoundCloud OAuth token, and your likes, playlists, and algorithmic Wave recommendations become immediately accessible on your phone.
-4. **Dynamic Island & Gestures**: Tap the top floating capsule to open the vinyl player, queue, or lyrics. Swipe down to dismiss smoothly.
-5. **Background Service & Lock Screen**: MoonPlayer runs a persistent Android Foreground AudioService with native `MediaSession` integration. Control playback, skip tracks, and view album art directly from your lock screen, notification center, or Bluetooth headset buttons.
-
----
-
-## ⌨️ Keyboard Shortcuts & Controls
-
-| Action | Control / Shortcut |
-| :--- | :--- |
-| **Play / Pause** | `Space` / Island Play Button |
-| **Next Track** | `Ctrl + Right` / Next Button |
-| **Previous Track** | `Ctrl + Left` / Prev Button |
-| **Expand / Collapse Island** | Click top capsule / Island header |
-| **Volume Control** | `Mouse Wheel` over volume slider or player |
-| **Pin Island Open** | Click Pin icon (📌) in expanded island |
-| **Toggle Lyrics** | Click Music Note icon (🎵) in expanded island |
-| **Toggle Queue** | Click Queue icon (📑) in expanded island |
-
----
-
-## <a id="license-en" name="license-en"></a>📄 License
-
-This project is licensed under the **GPL-3.0 License** — see the [LICENSE](LICENSE) file for details.
-
-<div align="right">
-
-[ ↑ Back to Top ](#readme-top) &nbsp;•&nbsp; [ 🇷🇺 Читать на русском ](#russian)
-
-</div>
-
----
-<br/>
-
-# <a id="russian" name="russian"></a><a id="header-rus" name="header-rus"></a>🇷🇺 Русский
-
-> **Быстрая навигация:**  
-> [ 📸 Скриншоты ](#screenshots-ru) &nbsp;•&nbsp; [ 🌟 Возможности ](#features-ru) &nbsp;•&nbsp; [ 🏗️ Архитектура ](#architecture-ru) &nbsp;•&nbsp; [ 🚀 Установка ](#installation-ru) &nbsp;•&nbsp; [ 📖 Как пользоваться ](#usage-ru) &nbsp;•&nbsp; [ 🌐 Switch to English ](#english)
-
----
-
-## <a id="screenshots-ru" name="screenshots-ru"></a>📸 Галерея скриншотов
-
-<div align="center">
-
-### 🌌 Главная библиотека и альбомный навигатор
-*Темная нео-глассморфик тема, список исполнителей, умный нечеткий поиск и бейджи FLAC без потерь.*
-<br/>
-<img src="https://files.catbox.moe/n8mnpw.png" alt="Главный интерфейс MoonPlayer" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);" />
-
-<br/><br/>
-
-### ☁️ Интеграция с SoundCloud, умная Волна и профили артистов
-*Полноценный стриминг, доступ к своим лайкам и плейлистам, поиск альбомов и дискографий, автогенерация «Волны» похожих треков и скачивание в коллекцию.*
-<br/>
-<img src="https://files.catbox.moe/sd5f97.png" alt="Интеграция SoundCloud в MoonPlayer" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);" />
-
-<br/><br/>
-
-### 🏝️ Интерактивный Dynamic Island (Раскрытый режим)
-*Плавающий остров с анимацией вращающейся виниловой пластинки, живым спектральным визуализатором, синхронизированными текстами и очередью.*
-<br/>
-<img src="https://files.catbox.moe/b8wvng.png" alt="Dynamic Island MoonPlayer" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);" />
-
-<br/><br/>
-
-### 📱 Мобильная версия для Android
-*Адаптированный под сенсорные экраны интерфейс с плавающим Dynamic Island, фоновым сервисом воспроизведения с уведомлением в шторке/на экране блокировки и сканером локальной музыки устройства.*
-<br/>
-<img src="https://raw.githubusercontent.com/akvarium11/MoonPlayer/main/assets/preview_mobile.jpg" alt="Интерфейс MoonPlayer для Android" width="380" style="border-radius: 24px; border: 4px solid rgba(255,255,255,0.1); box-shadow: 0 16px 40px rgba(0,0,0,0.7);" />
-
-</div>
-
-<br/>
-
----
-
-## <a id="features-ru" name="features-ru"></a>🌟 Ключевые возможности
-
-| Возможность | Описание |
-| :--- | :--- |
-| ☁️ **SoundCloud и умная Волна** | Бесшовный стриминг музыки без рекламы. Доступ к вашим лайкам и плейлистам, навигация по дискографиям исполнителей, автоматическая «Волна» с подбором похожих треков и скачивание в локальную коллекцию с ID3v2 тегами и обложками $500\times500$. |
-| 🏝️ **Интерактивный Dynamic Island** | Плавающий «остров» в верхней части экрана. Плавно разворачивается в полноценный аудиоплеер с анимированным винилом, спектрограммой, таймлайном, текстами песен и очередью воспроизведения. В компактном виде отображает мини-волну и текущий трек. |
-| 📱 **Мобильная версия для Android** | Официальный клиент **MoonPlayer.apk** для Android 7.0+ (API 24–34). Фоновое воспроизведение через Foreground Service, управление в шторке и на экране блокировки (MediaSession API), аппаратные кнопки громкости, сканирование треков из памяти телефона и жестовый Dynamic Island. |
-| 🎚️ **10-полосный ISO эквалайзер** | Студийный эквалайзер на Web Audio API по стандарту ISO (`32 Гц` — `16 кГц`). Регулировка предусиления Preamp (`от -12 дБ до +12 дБ`), живой график АЧХ (частотной характеристики), 10 готовых пресетов и сохранение собственных настроек. |
-| 💎 **Lossless и все форматы** | Полноценная поддержка **FLAC** с аккуратным векторным бейджем `[F]`, а также `.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.opus` и `.webm`. |
-| 🎮 **Discord Rich Presence** | Отображение статуса в Discord: название трека, исполнитель, альбом, прогресс воспроизведения, статус паузы и автоматическая подгрузка HD-обложек через Deezer, iTunes и Last.fm. |
-| 🔍 **Умный нечеткий поиск** | Мгновенный поиск на базе **Fuse.js**, устойчивый к опечаткам. Ищите треки, исполнителей и альбомы на лету. |
-| ⚡ **Кэширование метаданных в IndexedDB** | Мгновенный запуск и сканирование огромных коллекций. Вся информация об аудио и обложки сохраняются в IndexedDB браузера без повторных задержек. |
-| 🎨 **Глубокая кастомизация** | Готовые неоновые цветовые темы (зеленый, розовый, голубой, фиолетовый, оранжевый, белый) и палитра для любого цвета. Возможность загрузки своего фонового изображения с регулировкой блюра и прозрачности. |
-| 📜 **Синхронизация текстов (.lrc)** | Построчное отображение караоке-текстов песен в реальном времени прямо внутри Dynamic Island. |
-| ⏱️ **Таймер сна** | Встроенный таймер автоотключения на 15, 30, 45 или 60 минут. |
-| 🪟 **Нативная архитектура Tauri v2** | Работает на ультра-легковесной десктопной оболочке **Tauri v2** и Rust (WebView2 на Windows / WebKitGTK на Linux) вместо тяжелого Electron — мгновенный старт, минимум RAM и глубокая системная интеграция. |
-
----
-
-## <a id="architecture-ru" name="architecture-ru"></a>🏗️ Архитектура
-
-```
-┌───────────────────────────────────────────────┬───────────────────────────────────────────────┐
-│         Десктопная оболочка / Лаунчер         │              Мобильный компаньон              │
-│   • Автономный Tauri v2 (src-tauri на Rust)   │   • Нативное Android APK (API 24–34)          │
-│   • Нативный C++ лаунчер (WebView2/WebKitGTK) │   • Фоновый AudioService и MediaSession       │
-└───────────────────────┬───────────────────────┴───────────────────────┬───────────────────────┘
-                        │                                               │
-                        ▼                                               ▼
-┌───────────────────────────────────────────────────────────────────────────────────────────────┐
-│                              Клиентский UI (HTML5 / CSS3 / ES6+)                              │
-│   • Dynamic Island (Компактная капсула и раскрытый виниловый плеер)                           │
-│   • 10-полосный эквалайзер Web Audio API & Canvas визуализатор                                │
-│   • Кэширование тегов и обложек в IndexedDB                                                   │
-│   • Нечеткий поиск Fuse.js & парсер синхронизированных .LRC текстов                           │
-│   • Сенсорная оптимизация и поддержка жестов на мобильных экранах                             │
-└───────────────────────▲───────────────────────────────────────────────▲───────────────────────┘
-                        │                                               │
-                        ▼                                               ▼
-┌───────────────────────────────────────────────┐ ┌─────────────────────────────────────────────┐
-│       Бэкенд сервис (Node.js + Express)       │ │            Система Android (OS)             │
-│   • Сканирование файловой системы и вотчер    │ │   • MediaSession и Foreground Service       │
-│   • Клиент Discord RPC (discord_presence.js)  │ │   • Чтение треков устройства (MediaStore)   │
-│   • Резолвер обложек (Deezer, iTunes, Last.fm)│ │   • Аппаратные кнопки громкости и гарнитур  │
-│   • Хранение конфигурации JSON                │ │   • Аппаратно-ускоренный системный WebView  │
-└───────────────────────────────────────────────┘ └─────────────────────────────────────────────┘
+npm run server
 ```
 
 ---
 
-## <a id="installation-ru" name="installation-ru"></a>🚀 Быстрый старт и установка
+### License
 
-### Вариант 1: Десктопная версия для Windows (Рекомендуется)
-Не требует установки Node.js, Python или дополнительных программ:
-- **Установщик**: Скачайте **`MoonPlayer_3.0.0_x64-setup.exe`** из раздела [Releases](https://github.com/akvarium11/MoonPlayer/releases/latest) для быстрой установки с ярлыками в меню «Пуск» и на рабочем столе.
-- **Портативная версия**: Скачайте архив **`MoonPlayer_3.0.0_portable.zip`**, распакуйте в любую папку и запустите `moonplayer.exe`.
+MoonPlayer is licensed under the **GPL-3.0 License** — see [LICENSE](LICENSE) for details.
 
 ---
 
-### Вариант 2: 📱 Мобильное приложение для Android
-Слушайте треки с устройства и SoundCloud прямо на телефоне:
-1. Скачайте **`MoonPlayer.apk`** из раздела [Releases](https://github.com/akvarium11/MoonPlayer/releases/latest).
-2. Установите APK на ваш смартфон (поддерживается Android 7.0+ / API 24–34).
-3. Разрешите доступ к аудиофайлам при первом запуске — плеер мгновенно просканирует музыку на устройстве и SD-карте.
-4. Пользуйтесь непрерывным фоновым воспроизведением с удобным плеером в шторке уведомлений и на экране блокировки!
+<a id="russian"></a>
+## Русский
+
+[Switch to English](#english)
+
+### Что это
+
+MoonPlayer — настольный музыкальный плеер для **локальной библиотеки и SoundCloud**, построенный на **Tauri v2 + Rust** с лёгким бэкендом на Node.js и собственным интерфейсом на HTML/CSS/JS. В версии **3.3** появились grounded-интерфейс **Riff UI**, нативный аудиодвижок на Rust с выводом **WASAPI Exclusive / bit-perfect USB DAC**, переработанная правая панель текстов песен и набор исправлений воспроизведения и интерфейса.
+
+| | Возможность | Зачем |
+|---|---|---|
+| 🎧 | **Нативный аудиодвижок на Rust** | Низкоуровневый вывод через cpal в shared-режиме или WASAPI Exclusive для bit-perfect USB DAC |
+| 🎚 | **64-битный float DSP и 10-полосный EQ** | ISO-эквалайзер (`32 Гц`–`16 кГц`), preamp, bit-perfect bypass и ресемплинг высокого порядка только при необходимости |
+| ☁️ | **Интеграция SoundCloud** | Лайки, плейлисты, тренды, поиск, артисты, альбомы, станции «Волна», прокси-стриминг и скачивание с ID3v2-тегами |
+| 🪟 | **Riff UI 3.3** | Плоский пристыкованный Afterlife-интерфейс: кастомный frameless-заголовок, сайдбар, нижний плейбар и квадратная правая панель текстов |
+| 💬 | **Синхронизированные тексты и караоке** | Автозагрузка текстов, поддержка `.lrc`, полноэкранный TV-караоке-режим и RTL |
+| 🎮 | **Discord Rich Presence** | Трек, исполнитель, альбом, прошедшее/оставшееся время, пауза и HD-обложки |
+| 📚 | **Быстрая локальная библиотека** | Сканер папок, парсер `music-metadata`, кэш IndexedDB, резолвер обложек, нечёткий поиск, плейлисты, избранное, история и очередь |
 
 ---
 
-### Вариант 3: Запуск из исходного кода (Для разработчиков)
+### Скриншоты
 
-#### Требования
-- Установленный [Node.js](https://nodejs.org/) (версия 18 или новее)
-- Менеджер пакетов [npm](https://www.npmjs.com/)
+<p align="center">
+  <img src="assets/screenshot_library.jpg" alt="MoonPlayer 3.3 — локальная библиотека в Riff UI" width="100%">
+</p>
 
-#### Инструкция
+<p align="center"><i>Локальная библиотека в grounded Riff UI с кастомным заголовком и плоским нижним плейбаром.</i></p>
+
+<p align="center">
+  <img src="assets/screenshot_soundcloud.jpg" alt="MoonPlayer 3.3 — SoundCloud" width="100%">
+</p>
+
+<p align="center"><i>SoundCloud: лайки, плейлисты и тренды с встроенным поиском и стримингом.</i></p>
+
+<p align="center">
+  <img src="assets/screenshot_album.jpg" alt="MoonPlayer 3.3 — альбом и раскрытый Dynamic Island" width="100%">
+</p>
+
+<p align="center"><i>Страница альбома с раскрытым Dynamic Island, обложкой, визуализатором и управлением очередью.</i></p>
+
+---
+
+### Возможности
+
+#### 🎧 Нативный аудиодвижок на Rust
+
+MoonPlayer 3.3 умеет обходить браузерный аудиовыход и отправлять декодированный PCM напрямую в движок на Rust (`src-tauri/src/audio_engine.rs`):
+
+- **Shared-режим** через **cpal** (WASAPI в Windows, ALSA/CoreAudio на других десктопных платформах).
+- **Exclusive USB** через прямой **WASAPI `IAudioClient`** в эксклюзивном режиме (`wasapi_exclusive.rs`) для bit-perfect вывода на USB DAC.
+- **64-битная float DSP-цепочка**: 10-полосный ISO-эквалайзер, preamp, громкость и микширование.
+- **Bit-perfect bypass**, когда эквалайзер выключен, громкость равна 100%, а частота источника совпадает с частотой вывода.
+- **Zero-resampling fast path** при совпадении частот; иначе используется ресемплер **Catmull-Rom (кубический Hermite)** с антиалиасингом.
+- **Jitter-буфер** (`180 мс` shared / `60 мс` exclusive) и автоматический **fallback в shared-режим**, если устройство отказало в эксклюзивном доступе.
+- **Низколатентный PCM-тракт**: плоский кольцевой буфер, сырой бинарный Tauri IPC (без JSON-массивов чисел), ресемплинг вне блокировки аудиопотока и отсутствие лишних перезапусков вывода при том же формате трека.
+- **Выбор устройства** со списком выходов, поддерживаемых частот, разрядностей и признаком exclusive.
+- **AudioWorklet PCM tap**: граф Web Audio остаётся источником для визуализатора, браузерный вывод глушится, а PCM передаётся в Rust по IPC.
+
+Настройка: **Настройки → Аудио → Native Audio Engine**. Включите движок, выберите устройство и режим **Shared** или **Exclusive USB (bit-perfect)**. В браузерной/не-Tauri сборке MoonPlayer использует стандартный браузерный звук.
+
+#### 🪟 Riff UI 3.3 — пристыкованный десктопный интерфейс
+
+- Кастомный **frameless-заголовок** с нативными кнопками свернуть/развернуть/закрыть.
+- Плоский **сайдбар 196px** с иконками MingCute и скользящим индикатором активного пункта.
+- **Пристыкованный нижний плейбар**, плоский 3px скраббер и монохромные элементы управления.
+- **Правая панель текстов** шириной `280px`, без скруглений и плавающей карточки; блоки обложки, метаданных и текста состыкованы вплотную.
+- **Композиторные переходы вкладок** через Web Animations API (только opacity/transform) — без blur-фильтров и принудительного reflow.
+- **Настройки** с разделами Interface, Theme, Audio, Integrations и About, масштабом UI/шрифта, палитрами и своим фоном.
+
+#### ☁️ SoundCloud
+
+- Единая вкладка **SoundCloud**: **Liked tracks**, **Liked playlists**, **Trending**.
+- Поиск по трекам, альбомам, плейлистам и артистам.
+- Профили артистов с дискографией и популярными треками.
+- Страницы альбомов и плейлистов с полной загрузкой треков (включая большие плейлисты).
+- **Волна** — станция похожих треков от любого трека SoundCloud.
+- Серверный прокси-стриминг с поддержкой HTTP Range для перемотки и Web Audio.
+- Скачивание треков в локальную библиотеку с генерацией ID3v2-тегов и обложки `500×500`.
+- OAuth-токен хранится только локально на сервере в `soundcloud_config.json` и не отдаётся клиенту.
+
+#### 💬 Тексты, караоке и воспроизведение
+
+- Синхронизированные тексты из `.lrc` или автозагрузка с LRCLIB.
+- Клик по строке для перемотки, подсветка активной строки и плавные переходы.
+- **Полноэкранный TV-караоке-режим** с отображением устройства вывода и поддержкой RTL.
+- Dynamic Island: компактный и раскрытый режимы, вращающаяся обложка, спектральный визуализатор, очередь, тексты, lock, shuffle, repeat и таймер сна.
+- Плейлисты, избранное, история, управление очередью, удаление дублей, множественный выбор и удобная навигация.
+
+#### 🎮 Discord Rich Presence
+
+- Отображает трек, исполнителя, альбом, прошедшее/оставшееся время и статус паузы.
+- Подбирает HD-обложки через Deezer, iTunes Search и Last.fm с локальным кэшированием.
+- Корректно переживает переподключения Discord и не прерывает воспроизведение.
+
+#### 📚 Библиотека и поиск
+
+- Сканер локальных папок: `.flac`, `.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.opus`, `.webm`.
+- Векторный бейдж FLAC `[F]` и бейдж SoundCloud в списках треков, поиске, очереди и Dynamic Island.
+- Парсинг `music-metadata` на бэкенде и кэш метаданных/обложек в IndexedDB на клиенте.
+- Нечёткий поиск **Fuse.js** по трекам, артистам и альбомам.
+- Страницы альбомов, артистов и плейлистов с сортировкой и контекстными действиями.
+
+---
+
+### Что нового в 3.3
+
+- **Нативный аудиодвижок на Rust**: shared-режим и WASAPI Exclusive USB DAC, выбор устройства, 64-битный DSP, EQ/preamp и bit-perfect bypass.
+- **Производительность аудиодвижка**: сырой бинарный PCM IPC, плоский кольцевой буфер, конвертация вне блокировки устройства и отсутствие лишних перезапусков потока при смене трека.
+- **Редизайн Riff UI в стиле Afterlife**: frameless-заголовок, плоский сайдбар, пристыкованный плейбар, монохромные настройки и квадратная правая панель текстов.
+- **Исправления правой панели текстов**: ширина уменьшена до `280px`, убрана скруглённая карточка, закрытая панель больше не занимает место в layout.
+- **Исправление лагов при переключении вкладок**: убраны blur-анимации и принудительный reflow; переходы теперь лёгкие, только opacity/transform.
+- **Улучшения SoundCloud**: вкладка трендов, единый поиск, «Волна», полная загрузка плейлистов/альбомов, восстановление стримов и скачивание в библиотеку.
+- **Исправления караоке**: обрезание текста на весь экран, растяжение иконок/текста, отображение устройства вывода и RTL.
+- **Стабильность**: определение аудиоустройств, переподключение Discord RPC, регистрация треков по клику и кэширование метаданных.
+
+---
+
+### Архитектура
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         Tauri v2 Desktop Shell (Rust)                        │
+│  • Frameless-окно, кастомный заголовок, single-instance и кнопки окна         │
+│  • Супервизор встроенного Node.js-бэкенда (порт 7644)                        │
+│  • Нативный аудиодвижок: cpal shared / WASAPI Exclusive, 64-bit DSP, EQ      │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ IPC + локальный HTTP
+┌───────────────────────────────▼──────────────────────────────────────────────┐
+│                       Frontend UI (HTML5 / CSS3 / ES6+)                      │
+│  • Riff UI + Dynamic Island • 10-полосный EQ + визуализатор • Тексты/караоке │
+│  • Кэш метаданных IndexedDB • Поиск Fuse.js • Плейлисты / история / очередь  │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ REST API / статика / прокси стримов
+┌───────────────────────────────▼──────────────────────────────────────────────┐
+│                        Backend Service (Node.js + Express)                   │
+│  • Сканер библиотеки + music-metadata • Обложки (Deezer / iTunes / Last.fm)  │
+│  • SoundCloud API v2 + скачивание + ID3v2 • Discord RPC • JSON-конфигурация  │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### Установка
+
+Готовые пакеты **MoonPlayer 3.3**:
+
+```text
+MoonPlayer_3.3_x64-setup.exe    установщик Windows (NSIS)
+MoonPlayer_3.3_portable.zip     портативный архив
+```
+
+- **Установщик:** скачайте из [Latest Release](https://github.com/akvarium11/MoonPlayer/releases/latest), запустите установку и откройте MoonPlayer из меню «Пуск» или с рабочего стола.
+- **Portable:** распакуйте `MoonPlayer_3.3_portable.zip`, откройте папку `MoonPlayer-portable` и запустите `moonplayer.exe`.
+- Node.js, Python и другие рантаймы на компьютере пользователя не нужны — бэкенд уже входит в сборку.
+
+---
+
+### Быстрый старт
+
+1. Запустите MoonPlayer.
+2. При необходимости откройте **Настройки → Interface**, чтобы переключить **Riff UI** / классический вид, изменить масштаб интерфейса или шрифта.
+3. Откройте **Настройки → Аудио**, включите **Native Audio Engine**, выберите устройство вывода и режим **Shared** или **Exclusive USB (bit-perfect)**.
+4. Перейдите в **My files** и нажмите **Add files** (или добавьте папку с музыкой в настройках), чтобы проиндексировать локальную библиотеку.
+5. Нажмите на трек для воспроизведения. Используйте нижний плейбар или раскройте **Dynamic Island** сверху для обложки, визуализатора, текстов, очереди и управления.
+6. Откройте правую панель **Lyrics** на плейбаре, чтобы увидеть синхронизированный текст и полноэкранное караоке.
+
+#### ☁️ Подключение SoundCloud
+
+1. Откройте **Настройки → Integrations** и включите **SoundCloud**.
+2. Получите персональный `oauth_token`:
+   - Войдите в [soundcloud.com](https://soundcloud.com).
+   - Откройте DevTools (`F12`) → **Application** (в Firefox — **Storage**) → **Cookies** → `https://soundcloud.com`.
+   - Скопируйте значение cookie `oauth_token` (начинается с `2-`).
+3. Вставьте токен в поле **OAuth Token** и нажмите **Save** (или используйте **Sign in**).
+4. После подключения вкладка **SoundCloud** покажет лайки, плейлисты, тренды, поиск, страницы артистов/альбомов, «Волну» и скачивание треков.
+
+---
+
+### Сборка из исходников
+
+Требования:
+
+- Windows 10/11 x64
+- [Node.js](https://nodejs.org/) 18+
+- [Rust](https://rustup.rs/) и зависимости Tauri v2 (WebView2 Runtime и MSVC build tools)
+- npm
+
 ```bash
-# 1. Клонируйте репозиторий
 git clone https://github.com/akvarium11/MoonPlayer.git
-
-# 2. Перейдите в папку проекта
 cd MoonPlayer
-
-# 3. Установите зависимости
 npm install
 
-# 4. Запустите приложение
+# Разработка (Tauri dev, бэкенд на http://localhost:7644)
 npm start
-```
 
-#### Сборка автономного бинарника (Tauri v2)
-```bash
-# Сборка нативного десктопного бинарника через Tauri
+# Debug-сборка
+npm run build:debug
+
+# Релизная сборка: Tauri release + portable ZIP + NSIS installer
 npm run build
-# или
-npm run tauri:build
 ```
 
----
+Артефакты сборки появляются в `dist/`:
 
-### Вариант 4: Сборка нативного C++ лаунчера (WebView2 / WebKitGTK)
-
-<details>
-<summary><b>Нажмите, чтобы развернуть инструкции по компиляции C++</b></summary>
-
-#### 🪟 Windows (MinGW / GCC)
-Убедитесь, что у вас установлен MinGW с утилитами `g++` и `windres`:
-```cmd
-# 1. Компиляция файла ресурсов и иконки
-windres resources.rc -o resources.o
-
-# 2. Сборка исполняемого файла
-g++ -std=c++17 launcher.cpp resources.o -o MoonPlayer.exe -Iwebview2_sdk/build/native/include -lws2_32 -lole32 -lversion -lshlwapi -luuid -luser32 -lgdi32 -ldwmapi -mwindows -municode
-
-# 3. Удаление временного файла объекта
-del resources.o
+```text
+dist/MoonPlayer_3.3_x64-setup.exe
+dist/MoonPlayer_3.3_portable.zip
 ```
 
-#### 🐧 Linux (GTK3 / WebKit2GTK)
-Установите библиотеки для разработки:
-- **Ubuntu/Debian**: `sudo apt install build-essential libgtk-3-dev libwebkit2gtk-4.0-dev`
-- **Fedora**: `sudo dnf install gcc-c++ gtk3-devel webkit2gtk3-devel`
-- **Arch Linux**: `sudo pacman -S gcc gtk3 webkit2gtk`
+Запуск только бэкенда:
 
-Сборка через скрипт:
 ```bash
-chmod +x build_linux.sh
-./build_linux.sh
+npm run server
 ```
-</details>
 
 ---
 
-## <a id="usage-ru" name="usage-ru"></a>📖 Как пользоваться
+### Лицензия
 
-1. **Запустите MoonPlayer** (через `.exe` или `npm start`).
-2. Нажмите на иконку настроек (⚙️) в правом верхнем углу.
-3. В поле **Server Music Folders** укажите абсолютный путь к папке с музыкой (например, `D:\Music` или `/home/user/Music`) и нажмите **ADD**.
-4. Закройте настройки. Плеер автоматически проиндексирует треки, подтянет метаданные и обложки.
-5. Нажмите на любой трек для воспроизведения. Нажмите на **Dynamic Island** вверху экрана, чтобы открыть расширенную панель, включить текст песни, настроить эквалайзер или изменить очередь!
-
-<br/>
-
-### 📱 Использование MoonPlayer на Android
-
-1. **Установка и первый запуск**: Установите и запустите **MoonPlayer.apk** на Android-смартфоне.
-2. **Мгновенное сканирование**: При первом запуске разрешите доступ к аудиофайлам — приложение автоматически просканирует и отобразит всю музыку из памяти телефона и SD-карты (`.flac`, `.mp3`, `.wav`, `.m4a`, `.ogg`, `.opus`) без необходимости подключения к ПК.
-3. **SoundCloud на смартфоне**: Перейдите в Настройки (⚙️), вставьте ваш токен SoundCloud — и ваши плейлисты, лайки и рекомендации «Волны» будут всегда с вами.
-4. **Dynamic Island и жесты**: Нажимайте на плавающую капсулу сверху для открытия плеера с винилом, текстов песен или очереди воспроизведения.
-5. **Фоновый режим и экран блокировки**: Благодаря системному Foreground AudioService и поддержке `MediaSession`, музыка воспроизводится непрерывно в фоне, а управлять треками, переключать паузу и смотреть обложки можно прямо из шторки уведомлений и экрана блокировки.
-
-<br/>
-
-### ☁️ Подключение SoundCloud (Как получить OAuth Token)
-
-MoonPlayer позволяет искать, слушать онлайн, запускать «Волну» рекомендаций и скачивать треки прямо из SoundCloud без рекламы.
-
-1. Откройте **Настройки** (⚙️ в правом верхнем углу).
-2. Включите тумблер **SoundCloud**.
-3. Получите ваш персональный `oauth_token`:
-   - В любом браузере откройте [soundcloud.com](https://soundcloud.com) и войдите в свой аккаунт.
-   - Нажмите клавишу <kbd>F12</kbd> (или правой кнопкой мыши -> *Просмотреть код*), чтобы открыть Инструменты разработчика (DevTools).
-   - Перейдите во вкладку **Application** (в Firefox — **Хранилище / Storage**) -> раскройте слева раздел **Cookies** -> выберите `https://soundcloud.com`.
-   - Найдите в списке cookie с именем `oauth_token`.
-   - Скопируйте его значение (начинается на `2-`, например `2-325...`).
-4. Вставьте скопированный токен в поле **OAuth Token** в настройках MoonPlayer и нажмите **SAVE**.
-5. Плеер подключится к вашему профилю (появится ваш никнейм и зеленый индикатор). Теперь во вкладке SoundCloud вам доступны ваши плейлисты, любимые треки, запуск «Волны» с похожей музыкой и скачивание треков!
-
----
-
-## ⌨️ Управление и горячие клавиши
-
-| Действие | Клавиша / Элемент управления |
-| :--- | :--- |
-| **Пауза / Воспроизведение** | `Пробел` / Кнопка Play в Dynamic Island |
-| **Следующий трек** | `Ctrl + Вправо` / Кнопка Next |
-| **Предыдущий трек** | `Ctrl + Влево` / Кнопка Prev |
-| **Открыть / Закрыть Dynamic Island** | Клик по верхней капсуле |
-| **Регулировка громкости** | `Колесико мыши` над слайдером громкости |
-| **Закрепить остров открытым** | Кнопка закрепления (📌) в Dynamic Island |
-| **Текст песни (Lyrics)** | Кнопка с нотой (🎵) в Dynamic Island |
-| **Очередь воспроизведения** | Кнопка списка (📑) в Dynamic Island |
-
----
-
-## <a id="license-ru" name="license-ru"></a>📄 Лицензия
-
-Проект распространяется под свободной лицензией **GPL-3.0 License** — подробности в файле [LICENSE](LICENSE).
-
-<div align="right">
-
-[ ↑ Наверх ](#readme-top) &nbsp;•&nbsp; [ 🌐 Switch to English ](#english)
-
-</div>
-
-<div align="center">
-
----
-
-**Made with 💜 by [akvarium11](https://github.com/akvarium11)**  
-*MoonPlayer — слушайте любимую музыку красиво.*
-
-</div>
+MoonPlayer распространяется под лицензией **GPL-3.0** — подробности в файле [LICENSE](LICENSE).

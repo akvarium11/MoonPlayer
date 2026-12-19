@@ -7,7 +7,6 @@
 // mixer, no implicit resampling and no browser audio post-processing.
 
 #![allow(dead_code)]
-use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -110,6 +109,7 @@ struct Biquad {
 }
 
 impl Biquad {
+    #[inline]
     fn process(&mut self, input: &mut [f32]) {
         for (ch, x) in input.iter_mut().enumerate() {
             if ch >= 8 { break; }
@@ -179,6 +179,7 @@ impl DspChain {
 
     pub fn set_volume(&mut self, v: f64) { self.volume = v.clamp(0.0, 1.0); }
 
+    #[inline]
     pub fn process(&mut self, frame: &mut [f32]) {
         // Pure bit-perfect bypass: when EQ is disabled and volume is 100%, pass through untouched
         if !self.is_active && (self.volume - 1.0).abs() < 1e-6 && (self.preamp - 1.0).abs() < 1e-6 {
@@ -201,7 +202,11 @@ impl DspChain {
 // ---------------------------------------------------------------------------
 
 pub struct PcmBuffer {
-    samples: VecDeque<f32>,
+    /// Flat ring buffer. Capacity is target_frames * channels * 4 samples.
+    data: Vec<f32>,
+    read: usize,
+    write: usize,
+    len: usize,
     pub channels: usize,
     pub target_frames: usize,
     pub underruns: AtomicU64,
@@ -212,24 +217,87 @@ pub struct PcmBuffer {
 
 impl PcmBuffer {
     pub fn new(channels: usize, sample_rate: u32, latency_ms: f64) -> Self {
+        let channels = channels.max(1);
         let target_frames = (f64::from(sample_rate) * latency_ms / 1000.0) as usize;
+        let capacity = (target_frames * channels * 4).max(channels * 1024);
         Self {
-            samples: VecDeque::with_capacity(target_frames * channels * 2),
-            channels, target_frames,
+            data: vec![0.0; capacity],
+            read: 0,
+            write: 0,
+            len: 0,
+            channels,
+            target_frames,
             underruns: AtomicU64::new(0), pushed: AtomicU64::new(0), played: AtomicU64::new(0),
             primed: AtomicBool::new(false),
         }
     }
-    pub fn ready(&self) -> bool { self.samples.len() >= self.target_frames * self.channels }
+
+    #[inline]
+    pub fn ready(&self) -> bool { self.len >= self.target_frames * self.channels }
+    #[inline]
+    pub fn is_primed(&self) -> bool { self.primed.load(Ordering::Relaxed) }
+
+    /// Make room for `incoming` samples, dropping the oldest samples when the
+    /// buffer is full. Returns how many incoming samples must be skipped.
+    #[inline]
+    fn ensure_space(&mut self, incoming: usize) -> usize {
+        let cap = self.data.len();
+        if incoming >= cap {
+            self.read = 0;
+            self.write = 0;
+            self.len = 0;
+            return incoming - cap;
+        }
+        let free = cap - self.len;
+        if incoming > free {
+            let drop_n = incoming - free;
+            self.read = (self.read + drop_n) % cap;
+            self.len -= drop_n;
+        }
+        0
+    }
+
     pub fn push(&mut self, data: &[f32]) {
-        self.samples.extend(data.iter().copied());
-        self.pushed.fetch_add((data.len() / self.channels.max(1)) as u64, Ordering::Relaxed);
+        let total = data.len();
+        if total == 0 { return; }
+        let cap = self.data.len();
+        let skip = self.ensure_space(total);
+        let src = &data[skip..];
+        let first = (cap - self.write).min(src.len());
+        self.data[self.write..self.write + first].copy_from_slice(&src[..first]);
+        if first < src.len() {
+            let rest = src.len() - first;
+            self.data[..rest].copy_from_slice(&src[first..]);
+        }
+        self.write = (self.write + src.len()) % cap;
+        self.len += src.len();
+        self.pushed.fetch_add((total / self.channels) as u64, Ordering::Relaxed);
         if self.ready() { self.primed.store(true, Ordering::Relaxed); }
     }
+
+    /// Decode interleaved little-endian f32 bytes straight into the ring buffer.
+    pub fn push_bytes_le(&mut self, bytes: &[u8]) {
+        let samples = bytes.len() / 4;
+        if samples == 0 { return; }
+        let cap = self.data.len();
+        let skip = self.ensure_space(samples);
+        let mut idx = self.write;
+        for chunk in bytes.chunks_exact(4).skip(skip) {
+            self.data[idx] = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+            idx += 1;
+            if idx == cap { idx = 0; }
+        }
+        self.write = idx;
+        self.len += samples - skip;
+        self.pushed.fetch_add((samples / self.channels) as u64, Ordering::Relaxed);
+        if self.ready() { self.primed.store(true, Ordering::Relaxed); }
+    }
+
     /// false while priming (silence, not an underrun).
+    #[inline]
     pub fn pop_frame(&mut self, out: &mut [f32]) -> bool {
         let ch = self.channels;
-        if self.samples.len() < ch {
+        if self.len < ch {
             if self.primed.load(Ordering::Relaxed) {
                 self.underruns.fetch_add(1, Ordering::Relaxed);
                 self.primed.store(false, Ordering::Relaxed);
@@ -237,17 +305,30 @@ impl PcmBuffer {
             out.fill(0.0);
             return false;
         }
-        for slot in out.iter_mut().take(ch) { *slot = self.samples.pop_front().unwrap_or(0.0); }
+        let cap = self.data.len();
+        let first = (cap - self.read).min(ch);
+        out[..first].copy_from_slice(&self.data[self.read..self.read + first]);
+        if first < ch {
+            out[first..ch].copy_from_slice(&self.data[..ch - first]);
+        }
+        self.read = (self.read + ch) % cap;
+        self.len -= ch;
         self.played.fetch_add(1, Ordering::Relaxed);
         true
     }
+
     pub fn clear(&mut self) {
-        self.samples.clear();
+        self.read = 0;
+        self.write = 0;
+        self.len = 0;
         self.primed.store(false, Ordering::Relaxed);
         self.underruns.store(0, Ordering::Relaxed);
     }
-    pub fn len(&self) -> usize { self.samples.len() }
-    pub fn is_empty(&self) -> bool { self.samples.is_empty() }
+
+    #[inline]
+    pub fn len(&self) -> usize { self.len }
+    #[inline]
+    pub fn is_empty(&self) -> bool { self.len == 0 }
 }
 
 // ---------------------------------------------------------------------------
@@ -360,6 +441,7 @@ pub fn prepare_pcm(data: &[f32], in_ch: usize, in_rate: u32, out_ch: usize, out_
     let new_frames = (frames as f64 * ratio).floor() as usize;
     if new_frames == 0 { return Vec::new(); }
     let inv = 1.0 / ratio;
+    let max_idx = frames as isize - 1;
     let mut out = Vec::with_capacity(new_frames * out_ch);
 
     for i in 0..new_frames {
@@ -375,11 +457,15 @@ pub fn prepare_pcm(data: &[f32], in_ch: usize, in_rate: u32, out_ch: usize, out_
         let b2 = -1.5 * t3 + 2.0 * t2 + 0.5 * t;
         let b3 =  0.5 * t3 - 0.5 * t2;
 
+        let i0 = (idx - 1).clamp(0, max_idx) as usize * out_ch;
+        let i1 = idx.clamp(0, max_idx) as usize * out_ch;
+        let i2 = (idx + 1).clamp(0, max_idx) as usize * out_ch;
+        let i3 = (idx + 2).clamp(0, max_idx) as usize * out_ch;
         for c in 0..out_ch {
-            let p0 = f64::from(stage[(idx - 1).clamp(0, frames as isize - 1) as usize * out_ch + c]);
-            let p1 = f64::from(stage[idx.clamp(0, frames as isize - 1) as usize * out_ch + c]);
-            let p2 = f64::from(stage[(idx + 1).clamp(0, frames as isize - 1) as usize * out_ch + c]);
-            let p3 = f64::from(stage[(idx + 2).clamp(0, frames as isize - 1) as usize * out_ch + c]);
+            let p0 = f64::from(stage[i0 + c]);
+            let p1 = f64::from(stage[i1 + c]);
+            let p2 = f64::from(stage[i2 + c]);
+            let p3 = f64::from(stage[i3 + c]);
 
             let sample = p0 * b0 + p1 * b1 + p2 * b2 + p3 * b3;
             out.push(sample.clamp(-1.0, 1.0) as f32);
@@ -620,11 +706,11 @@ impl AudioEngine {
             move |output: &mut [T], _: &cpal::OutputCallbackInfo| {
                 let mut frame = [0f32; 8];
                 let mut s = state.lock().unwrap();
-                let ready = s.buffer.ready();
+                let primed = s.buffer.is_primed();
                 let ch = channels.min(8);
                 for chunk in output.chunks_mut(channels) {
                     frame[..ch].fill(0.0);
-                    if ready {
+                    if primed {
                         s.buffer.pop_frame(&mut frame[..ch]);
                         s.dsp.process(&mut frame[..ch]);
                     }
@@ -651,17 +737,34 @@ impl AudioEngine {
 
     /// Push slice of interleaved f32 PCM.
     pub fn push_slice(&self, pcm: &[f32], sample_rate: u32, channels: u16) -> Result<(), String> {
-        let guard = self.handle.lock().unwrap();
-        let Some(handle) = guard.as_ref() else { return Err("native audio engine is not running".into()); };
-        let mut s = handle.shared.lock().unwrap();
-        let data = prepare_pcm(pcm, channels.max(1) as usize, sample_rate,
-                               s.channels as usize, s.sample_rate);
-        let max_samples = s.buffer.target_frames * s.channels as usize * 4;
-        if data.len() <= max_samples {
-            s.buffer.push(&data);
-        } else {
-            s.buffer.push(&data[data.len() - max_samples..]);
+        let shared = {
+            let guard = self.handle.lock().unwrap();
+            let Some(handle) = guard.as_ref() else { return Ok(()); };
+            Arc::clone(&handle.shared)
+        };
+        let (out_rate, out_ch) = {
+            let s = shared.lock().unwrap();
+            (s.sample_rate, s.channels)
+        };
+        let in_ch = channels.max(1);
+        if in_ch == out_ch && (sample_rate == 0 || sample_rate == out_rate) {
+            let mut s = shared.lock().unwrap();
+            if s.sample_rate == out_rate && s.channels == out_ch {
+                s.buffer.push(pcm);
+                return Ok(());
+            }
+            drop(s);
+            return self.push_slice(pcm, sample_rate, channels);
         }
+        // Resampling/channel conversion happens outside the device lock so
+        // the audio callback never waits on DSP work.
+        let data = prepare_pcm(pcm, in_ch as usize, sample_rate, out_ch as usize, out_rate);
+        let mut s = shared.lock().unwrap();
+        if s.sample_rate != out_rate || s.channels != out_ch {
+            drop(s);
+            return self.push_slice(pcm, sample_rate, channels);
+        }
+        s.buffer.push(&data);
         Ok(())
     }
 
@@ -669,10 +772,34 @@ impl AudioEngine {
     /// Fast zero-copy path for typed array transfers from AudioWorklet.
     pub fn push_raw(&self, bytes: &[u8], sample_rate: u32, channels: u16) -> Result<(), String> {
         if bytes.len() % 4 != 0 { return Err("invalid byte length for f32 stream".into()); }
-        let floats: &[f32] = unsafe {
-            std::slice::from_raw_parts(bytes.as_ptr() as *const f32, bytes.len() / 4)
+        let shared = {
+            let guard = self.handle.lock().unwrap();
+            let Some(handle) = guard.as_ref() else { return Ok(()); };
+            Arc::clone(&handle.shared)
         };
-        self.push_slice(floats, sample_rate, channels)
+        let in_ch = channels.max(1) as usize;
+        let (out_rate, out_ch) = {
+            let s = shared.lock().unwrap();
+            (s.sample_rate, s.channels)
+        };
+        if in_ch == out_ch as usize && (sample_rate == 0 || sample_rate == out_rate) {
+            let frame_bytes = in_ch * 4;
+            let usable = bytes.len() - (bytes.len() % frame_bytes);
+            if usable > 0 {
+                let mut s = shared.lock().unwrap();
+                if s.sample_rate == out_rate && s.channels == out_ch {
+                    s.buffer.push_bytes_le(&bytes[..usable]);
+                    return Ok(());
+                }
+            } else {
+                return Ok(());
+            }
+        }
+        let floats: Vec<f32> = bytes
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        self.push_slice(&floats, sample_rate, channels)
     }
 
     /// Push interleaved f32 PCM from the WebView.
@@ -684,7 +811,10 @@ impl AudioEngine {
     /// Allows bit-perfect switching (e.g. 44.1k CD FLAC -> 96k Hi-Res FLAC).
     pub fn reconfigure(&self, sample_rate: u32, channels: u16) -> Result<EngineStatus, String> {
         let guard = self.handle.lock().unwrap();
-        let Some(handle) = guard.as_ref() else { return Ok(self.snapshot()); };
+        let Some(handle) = guard.as_ref() else {
+            drop(guard);
+            return Ok(EngineStatus::default());
+        };
         let (current_rate, current_ch, current_settings) = {
             let s = handle.shared.lock().unwrap();
             (s.sample_rate, s.channels, s.settings.clone())
@@ -702,7 +832,10 @@ impl AudioEngine {
 
     pub fn update_settings(&self, settings: EngineSettings) -> Result<EngineStatus, String> {
         let guard = self.handle.lock().unwrap();
-        let Some(handle) = guard.as_ref() else { return Ok(self.snapshot()); };
+        let Some(handle) = guard.as_ref() else {
+            drop(guard);
+            return Ok(EngineStatus::default());
+        };
         {
             let mut s = handle.shared.lock().unwrap();
             s.dsp = DspChain::new(&settings, s.sample_rate);
@@ -710,6 +843,7 @@ impl AudioEngine {
             s.status.eq_enabled = settings.eq_enabled;
             s.status.mode = match settings.mode { ShareMode::Shared => "shared", ShareMode::Exclusive => "exclusive" }.into();
         }
+        drop(guard);
         Ok(self.snapshot())
     }
 
@@ -752,4 +886,5 @@ impl AudioEngine {
         st
     }
 }
+
 

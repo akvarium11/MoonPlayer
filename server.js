@@ -553,8 +553,14 @@ function scanDirectory(dirPath, fileList = []) {
     return fileList;
 }
 
-// Serve static files
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve static files (disable WebView2 HTTP caching so UI updates load immediately)
+app.use(express.static(path.join(__dirname, 'public'), {
+    etag: false,
+    lastModified: false,
+    setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+}));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
 // API: Get all folders
@@ -1429,6 +1435,7 @@ app.get('/api/soundcloud/download-file/:id', async (req, res) => {
 
 // Serve index.html for root path
 app.get('/', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

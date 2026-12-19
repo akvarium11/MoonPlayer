@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MoonPlayer",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "identifier": "com.moonplayer.desktop",
   "build": {
     "beforeBuildCommand": "node scripts/prepare-node.js",
@@ -9,6 +9,7 @@
     "devUrl": "http://localhost:7644"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [],
     "security": {
       "csp": null

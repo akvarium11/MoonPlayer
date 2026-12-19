@@ -11,6 +11,8 @@ soundcloud_*.json
 SoundCloud/
 .DS_Store
 .gemini/
+.agent/
+.agents/
 .idea/
 .vscode/
 

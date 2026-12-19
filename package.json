@@ -1,6 +1,6 @@
 {
   "name": "moonplayer",
-  "version": "3.2b",
+  "version": "3.3",
   "description": "Local browser-based music player with dynamic island and smart search",
   "main": "main.js",
   "scripts": {
@@ -9,6 +9,7 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build && node scripts/package-portable.js",
     "build": "tauri build && node scripts/package-portable.js",
+    "build:debug": "tauri build --debug --no-bundle",
     "server": "node server.js",
     "package": "node scripts/package-portable.js",
     "build:android": "cd android && .\\gradlew.bat assembleDebug",

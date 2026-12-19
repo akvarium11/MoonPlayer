@@ -1,13 +1,13 @@
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
-mod audio_engine;
+pub mod audio_engine;
 use audio_engine::{AudioEngine, EngineSettings, EngineStatus, AudioDeviceInfo};
 
 // ---------------------------------------------------------------------------
@@ -15,53 +15,68 @@ use audio_engine::{AudioEngine, EngineSettings, EngineStatus, AudioDeviceInfo};
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-fn audio_start(engine: State<'_, AudioEngine>, settings: EngineSettings, sample_rate: u32, channels: u16) -> Result<EngineStatus, String> {
-    engine.start(settings, sample_rate, channels)
+async fn audio_start(engine: State<'_, Arc<AudioEngine>>, settings: EngineSettings, sample_rate: u32, channels: u16) -> Result<EngineStatus, String> {
+    let engine = Arc::clone(&engine); tauri::async_runtime::spawn_blocking(move || engine.start(settings, sample_rate, channels)).await.map_err(|e| format!("audio_start task error: {e}"))?
 }
 
 #[tauri::command]
-fn audio_stop(engine: State<'_, AudioEngine>) {
-    engine.stop();
+async fn audio_stop(engine: State<'_, Arc<AudioEngine>>) -> Result<(), String> {
+    let engine = Arc::clone(&engine); tauri::async_runtime::spawn_blocking(move || engine.stop()).await.map_err(|e| format!("audio_stop task error: {e}"))
 }
 
 #[tauri::command]
-fn audio_flush(engine: State<'_, AudioEngine>) {
+fn audio_flush(engine: State<'_, Arc<AudioEngine>>) {
     engine.flush();
 }
 
 #[tauri::command]
-fn audio_push(engine: State<'_, AudioEngine>, pcm: Vec<f32>, sample_rate: u32, channels: u16) -> Result<(), String> {
+fn audio_push(engine: State<'_, Arc<AudioEngine>>, pcm: Vec<f32>, sample_rate: u32, channels: u16) -> Result<(), String> {
     engine.push(pcm, sample_rate, channels)
 }
 
 #[tauri::command]
-fn audio_push_raw(engine: State<'_, AudioEngine>, data: Vec<u8>, sample_rate: u32, channels: u16) -> Result<(), String> {
-    engine.push_raw(&data, sample_rate, channels)
+fn audio_push_raw(engine: State<'_, Arc<AudioEngine>>, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let headers = request.headers();
+    let parse_header = |name: &str, default: u32| -> u32 {
+        headers
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(default)
+    };
+    let sample_rate = parse_header("x-audio-rate", 0);
+    let channels = parse_header("x-audio-channels", 2).min(u16::MAX as u32) as u16;
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => engine.push_raw(bytes, sample_rate, channels),
+        tauri::ipc::InvokeBody::Json(_) => {
+            Err("audio_push_raw expects a raw binary PCM payload".into())
+        }
+    }
 }
 
 #[tauri::command]
-fn audio_reconfigure(engine: State<'_, AudioEngine>, sample_rate: u32, channels: u16) -> Result<EngineStatus, String> {
-    engine.reconfigure(sample_rate, channels)
+async fn audio_reconfigure(engine: State<'_, Arc<AudioEngine>>, sample_rate: u32, channels: u16) -> Result<EngineStatus, String> {
+    let engine = Arc::clone(&engine); tauri::async_runtime::spawn_blocking(move || engine.reconfigure(sample_rate, channels)).await.map_err(|e| format!("audio_reconfigure task error: {e}"))?
 }
 
 #[tauri::command]
-fn audio_settings(engine: State<'_, AudioEngine>, settings: EngineSettings) -> Result<EngineStatus, String> {
-    engine.update_settings(settings)
+async fn audio_settings(engine: State<'_, Arc<AudioEngine>>, settings: EngineSettings) -> Result<EngineStatus, String> {
+    let engine = Arc::clone(&engine); tauri::async_runtime::spawn_blocking(move || engine.update_settings(settings)).await.map_err(|e| format!("audio_settings task error: {e}"))?
 }
 
 #[tauri::command]
-fn audio_volume(engine: State<'_, AudioEngine>, volume: f64) {
+fn audio_volume(engine: State<'_, Arc<AudioEngine>>, volume: f64) {
     engine.set_volume(volume);
 }
 
 #[tauri::command]
-fn audio_status(engine: State<'_, AudioEngine>) -> EngineStatus {
+fn audio_status(engine: State<'_, Arc<AudioEngine>>) -> EngineStatus {
     engine.snapshot()
 }
 
 #[tauri::command]
-fn audio_devices(engine: State<'_, AudioEngine>) -> Vec<AudioDeviceInfo> {
-    engine.list_devices()
+async fn audio_devices(engine: State<'_, Arc<AudioEngine>>) -> Result<Vec<AudioDeviceInfo>, String> {
+    let engine = Arc::clone(&engine); tauri::async_runtime::spawn_blocking(move || engine.list_devices()).await.map_err(|e| format!("audio_devices task error: {e}"))
 }
 
 #[cfg(windows)]
@@ -396,12 +411,22 @@ fn stop_server() {
     let mut proc_guard = SERVER_PROCESS.lock().unwrap();
     if let Some(mut proc) = proc_guard.take() {
         #[cfg(windows)]
+        let has_job = proc.job_handle.is_some();
+        #[cfg(windows)]
+        if let Some(job) = proc.job_handle.take() {
+            unsafe {
+                windows_sys::Win32::Foundation::CloseHandle(job.0);
+            }
+        }
+        #[cfg(windows)]
         {
-            let child_pid = proc.child.id();
+            if !has_job {
+                let child_pid = proc.child.id();
             let _ = Command::new("taskkill")
                 .args(["/F", "/T", "/PID", &child_pid.to_string()])
                 .creation_flags(0x08000000)
                 .status();
+        }
         }
         let _ = proc.child.kill();
         #[cfg(windows)]
@@ -723,7 +748,7 @@ fn pick_session_cookies(cookies: Vec<(String, String)>) -> Option<SoundCloudLogi
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .manage(AudioEngine::new())
+        .manage(Arc::new(AudioEngine::new()))
         .invoke_handler(tauri::generate_handler![
             soundcloud_login,
             audio_start, audio_stop, audio_flush, audio_push,
@@ -754,6 +779,7 @@ pub fn run() {
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(900.0, 600.0)
                 .resizable(true)
+                .decorations(false)
                 .visible(true)
                 .on_navigation(move |nav_url| {
                     let url_str = nav_url.as_str();
@@ -807,6 +833,9 @@ pub fn run() {
             if window.label() == "main" {
                 match event {
                     tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed => {
+                        if let Some(engine) = window.try_state::<Arc<AudioEngine>>() {
+                            engine.stop();
+                        }
                         stop_server();
                     }
                     _ => {}
@@ -815,8 +844,11 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|_app_handle, event| {
+        .run(|app_handle, event| {
             if let tauri::RunEvent::Exit = event {
+                if let Some(engine) = app_handle.try_state::<Arc<AudioEngine>>() {
+                    engine.stop();
+                }
                 stop_server();
             }
         });

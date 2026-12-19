@@ -9825,3 +9825,1362 @@ body:not(.mini) .right-panel {
     max-width: 100% !important;
   }
 }
+
+
+/* ============================================================================
+   AFTERLIFE GROUNDED DESIGN SYSTEM
+   Flat, docked, minimalistic layout matching G:\Repository\Afterlife
+   ============================================================================ */
+
+body.mode-riff {
+  --font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  background: #141414 !important;
+  color: #e2e2e2 !important;
+}
+
+body.mode-riff #riff-root {
+  background-color: #141414 !important;
+  border: 1px solid #262626 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+/* Disable M3 floating blobs/meshes & old top-nav */
+body.mode-riff .m3-organic-bg,
+body.mode-riff .bg-mesh-layer,
+body.mode-riff .ambient-glow-backdrop,
+body.mode-riff .top-nav {
+  display: none !important;
+}
+
+/* Remove M3 jelly :active border-radius/scale squish */
+body.mode-riff button:not(.btn-play-pause):active,
+body.mode-riff .chip-btn:active,
+body.mode-riff .mix-card:active,
+body.mode-riff .track-row:active,
+body.mode-riff .rail-icon-btn:active,
+body.mode-riff .theme-mode-btn:active,
+body.mode-riff .preset-chip:active,
+body.mode-riff .btn-icon-pill:active,
+body.mode-riff .btn-pill-primary:active,
+body.mode-riff .btn-outline-pill:active,
+body.mode-riff .theme-swatch:active,
+body.mode-riff .nav-item:active,
+body.mode-riff .format-chip:active,
+body.mode-riff .quality-chip:active,
+body.mode-riff .hq-preset-chip:active {
+  border-radius: 6px !important;
+  transform: scale(0.985) !important;
+  transition: transform 100ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+/* Custom Afterlife Top Bar */
+html.mode-riff body.mode-riff #riff-root .riff-titlebar {
+  position: relative !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  flex: 0 0 36px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background-color: #141414 !important;
+  border-bottom: 1px solid #242424 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 6px 0 14px !important;
+  margin: 0 !important;
+  z-index: 200 !important;
+  user-select: none !important;
+  cursor: default !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .riff-titlebar .titlebar-drag-hit {
+  position: absolute !important;
+  top: 4px !important;
+  left: 4px !important;
+  right: 118px !important;
+  bottom: 0 !important;
+  z-index: 1 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .riff-titlebar-left {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  pointer-events: none !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .riff-app-title {
+  flex-shrink: 0 !important;
+  color: #e5e5e5 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  line-height: 1 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .riff-titlebar-right {
+  display: flex !important;
+  align-items: center !important;
+  flex-shrink: 0 !important;
+  gap: 12px !important;
+  position: relative !important;
+  z-index: 3 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .riff-window-controls {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .riff-win-btn {
+  width: 34px !important;
+  height: 26px !important;
+  min-width: 34px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #8e8e8e !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .riff-win-btn svg {
+  pointer-events: none !important;
+  display: block !important;
+}
+
+.riff-win-btn:hover {
+  background-color: #222222;
+  color: #e5e5e5;
+}
+
+.riff-win-btn:active {
+  transform: scale(0.92) !important;
+  border-radius: 4px !important;
+}
+
+.riff-win-btn-close:hover {
+  background-color: #3a2323;
+  color: #f3f3f3;
+}
+
+.win-glyph-min {
+  width: 9px;
+  height: 1px;
+  background-color: currentColor;
+}
+
+.win-glyph-max {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+}
+
+.win-glyph-close {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Main Body Layout */
+body.mode-riff .app-layout {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Grounded Sidebar */
+body.mode-riff .sidebar {
+  width: 196px !important;
+  min-width: 196px !important;
+  background-color: #171717 !important;
+  border-right: 1px solid #2a2a2a !important;
+  border-radius: 0 !important;
+  padding: 12px !important;
+  gap: 4px !important;
+  align-items: stretch !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+body.mode-riff .sidebar-nav {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+
+body.mode-riff .nav-active-indicator {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  height: 34px !important;
+  border-radius: 6px !important;
+  background-color: #2b2b2b !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out !important;
+}
+
+body.mode-riff .nav-item {
+  position: relative !important;
+  z-index: 1 !important;
+  height: 34px !important;
+  width: 100% !important;
+  border-radius: 6px !important;
+  padding: 0 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  color: #8e8e8e !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  background: transparent !important;
+  transition: background-color 140ms ease-out, color 160ms ease-out, transform 100ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+body.mode-riff .nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: #c8c8c8 !important;
+}
+
+body.mode-riff .nav-item.active,
+body.mode-riff .nav-item.active:hover {
+  background-color: transparent !important;
+  color: #f3f3f3 !important;
+  font-weight: 500 !important;
+}
+
+body.mode-riff .nav-indicator {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+body.mode-riff .nav-item:hover .nav-indicator {
+  background: transparent !important;
+  color: inherit !important;
+}
+
+body.mode-riff .nav-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 1;
+}
+
+body.mode-riff .rail-divider {
+  width: 100% !important;
+  height: 1px !important;
+  background-color: #242424 !important;
+  margin: 6px 0 !important;
+}
+
+/* Main Content Area */
+body.mode-riff .main-content {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  background-color: #1e1e1e !important;
+  border-radius: 0 !important;
+  padding: 20px 24px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Right Lyrics Panel */
+body.mode-riff .right-panel {
+  background-color: #171717 !important;
+  border-left: 1px solid #2a2a2a !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
+body.mode-riff .right-panel:not(.hidden) {
+  width: 280px !important;
+  min-width: 240px !important;
+  max-width: 280px !important;
+  gap: 0 !important;
+}
+
+/* Grounded Docked Playbar (flush bottom, no floating dock) */
+html.mode-riff body.mode-riff #riff-root .playbar {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  flex: 0 0 64px !important;
+  height: 64px !important;
+  min-height: 64px !important;
+  max-height: 64px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-top: 1px solid #242424 !important;
+  background: #141414 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  display: grid !important;
+  grid-template-columns: minmax(180px, 1fr) auto minmax(140px, 1fr) !important;
+  align-items: center !important;
+  gap: 12px !important;
+  z-index: 150 !important;
+}
+
+html.mode-riff body.mode-riff.riff-custom-bg-on #riff-root .playbar {
+  background: rgba(20, 20, 20, 0.88) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(130%) !important;
+  backdrop-filter: blur(20px) saturate(130%) !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .playbar-center {
+  gap: 2px !important;
+  height: 100% !important;
+  width: clamp(260px, 40vw, 520px) !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .playback-controls {
+  height: 34px !important;
+  gap: 8px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .play-pause-wrapper {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  flex: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-play-pause,
+html.mode-riff body.mode-riff #riff-root .btn-play-pause.playing {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  color: #141414 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-play-pause svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-play-pause:hover {
+  background: #ffffff !important;
+  transform: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-play-pause:active {
+  background: #d4d4d4 !important;
+  transform: scale(0.96) !important;
+}
+
+/* Flat borderless icon buttons everywhere (playbar, track rows, views) */
+html.mode-riff body.mode-riff #riff-root :is(.playbar .btn-icon-pill, .playbar .control-btn, .track-row-actions button, .track-row-actions .btn-icon-pill, .btn-row-fav) {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: #8e8e8e !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 120ms ease-out, color 120ms ease-out !important;
+}
+
+html.mode-riff body.mode-riff #riff-root :is(.playbar .btn-icon-pill, .playbar .control-btn, .track-row-actions button, .track-row-actions .btn-icon-pill, .btn-row-fav):hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f3f3f3 !important;
+  border-radius: 6px !important;
+  transform: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root :is(.playbar .btn-icon-pill, .playbar .control-btn, .track-row-actions button, .btn-row-fav).active,
+html.mode-riff body.mode-riff #riff-root :is(.playbar .btn-icon-pill, .track-row-actions button, .btn-row-fav).is-fav {
+  color: #f5f5f5 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root :is(.playbar .btn-icon-pill, .playbar .control-btn, .track-row-actions button, .btn-row-fav) svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke-width: 1.8 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root :is(#btn-prev, #btn-next) svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .playbar-left #btn-toggle-fav {
+  margin-left: 4px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .playbar-left .track-title-marquee,
+html.mode-riff body.mode-riff #riff-root .playbar-left .track-artist {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .scrubber-bar-wrapper {
+  height: 18px !important;
+  gap: 10px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .scrubber-track-container {
+  height: 18px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .time-label {
+  font-size: 11px !important;
+  color: #6b6b6b !important;
+  font-family: "Inter", monospace !important;
+}
+
+body.mode-riff:not(.m3-cover-on) #playbar-artwork-wrapper,
+body.mode-riff:not(.m3-cover-on) .artwork-wrapper {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  max-width: 42px !important;
+  max-height: 42px !important;
+  border-radius: 5px !important;
+  border: 1px solid #262626 !important;
+  overflow: hidden !important;
+  background: #1a1a1a !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .track-title {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #e5e5e5 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .track-artist {
+  font-size: 11.5px !important;
+  color: #8e8e8e !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .volume-range {
+  height: 3px !important;
+  background: #2c2c2c !important;
+  border-radius: 999px !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .volume-range::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  background: #f5f5f5 !important;
+  border: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+/* View Headers & Minimal Controls */
+html.mode-riff body.mode-riff #riff-root .view-header {
+  margin-bottom: 14px !important;
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid #262626 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .view-header h2 {
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  color: #e5e5e5 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .view-subtitle {
+  font-size: 12px !important;
+  color: #7a7a7a !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .view-search-box {
+  height: 34px !important;
+  border-radius: 6px !important;
+  background-color: #222222 !important;
+  border: 1px solid #303030 !important;
+  padding: 0 10px !important;
+  margin-bottom: 12px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .view-search-box:focus-within {
+  border-color: #4a4a4a !important;
+  background-color: #252525 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .view-search-box svg {
+  width: 14px !important;
+  height: 14px !important;
+  color: #7a7a7a !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .view-search-input {
+  font-size: 12.5px !important;
+  color: #e2e2e2 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-pill-primary {
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 6px !important;
+  background: #f5f5f5 !important;
+  background-image: none !important;
+  color: #141414 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  gap: 6px !important;
+  border: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-pill-primary svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-pill-primary:hover {
+  background: #ffffff !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-outline-pill {
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 6px !important;
+  background: #222222 !important;
+  background-image: none !important;
+  border: 1px solid #343434 !important;
+  color: #c8c8c8 !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-outline-pill:hover {
+  background: #2b2b2b !important;
+  color: #f3f3f3 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-outline-pill.active {
+  background: #2b2b2b !important;
+  border-color: #464646 !important;
+  color: #f5f5f5 !important;
+  font-weight: 500 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .btn-icon-pill {
+  border-radius: 6px !important;
+}
+
+/* Grounded Flat Track Rows */
+body.mode-riff .track-row {
+  border-radius: 6px !important;
+  padding: 6px 10px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+
+body.mode-riff .track-row:hover {
+  background-color: #252525 !important;
+  transform: none !important;
+}
+
+body.mode-riff .track-row.playing {
+  background-color: #2b2b2b !important;
+  border-color: #343434 !important;
+}
+
+body.mode-riff .track-row-thumb {
+  border-radius: 4px !important;
+}
+
+body.mode-riff .track-row-title {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #e2e2e2 !important;
+}
+
+body.mode-riff .track-row-artist {
+  font-size: 12px !important;
+  color: #8e8e8e !important;
+}
+
+/* Cards & Modals */
+body.mode-riff .settings-card,
+body.mode-riff .playlist-card {
+  background-color: #171717 !important;
+  border: 1px solid #2a2a2a !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+/* Afterlife Scrollbar */
+body.mode-riff ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+body.mode-riff ::-webkit-scrollbar-track,
+body.mode-riff ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+body.mode-riff ::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+body.mode-riff ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+
+/* ============================================================================
+   AFTERLIFE SETTINGS, VERTICAL MODE, EQUALIZER, RIGHT PANEL & ANIMATIONS
+   ============================================================================ */
+
+/* 1. Settings Menu (Afterlife flat grounded layout + responsive vertical mode) */
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-view {
+  max-width: 980px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .section-title {
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  color: #e5e5e5 !important;
+  margin: 0 0 14px 0 !important;
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid #262626 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-layout {
+  display: flex !important;
+  gap: 24px !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-nav {
+  position: sticky !important;
+  top: 0 !important;
+  flex: 0 0 184px !important;
+  width: 184px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-nav-btn {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #8e8e8e !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  white-space: nowrap !important;
+  transition: background-color 140ms ease-out, color 140ms ease-out !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-nav-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+  flex-shrink: 0 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #c8c8c8 !important;
+  border-radius: 6px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-nav-btn.active {
+  background: #2b2b2b !important;
+  color: #f3f3f3 !important;
+  font-weight: 500 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  border-radius: 6px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-content,
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-sections {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 760px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .settings-section-title {
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: #787878 !important;
+  margin: 0 0 10px 0 !important;
+  padding-bottom: 6px !important;
+  border-bottom: 1px solid #262626 !important;
+}
+
+/* Override style.css .setting-item { align-items: center } */
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-item,
+html.mode-riff body.mode-riff #riff-root #view-settings .about-card {
+  background: #171717 !important;
+  background-image: none !important;
+  border: 1px solid #262626 !important;
+  border-radius: 6px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-item.flex-row-between {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-item-top {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-name {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #e2e2e2 !important;
+  text-align: left !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-value {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #c8c8c8 !important;
+  white-space: nowrap !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-hints {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  font-size: 11.5px !important;
+  color: #787878 !important;
+  text-align: left !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-pill-row {
+  width: 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  margin-top: 2px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-pill-row .btn-outline-pill {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border-radius: 5px !important;
+  background: #222222 !important;
+  border: 1px solid #343434 !important;
+  color: #c8c8c8 !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-pill-row .btn-outline-pill:hover {
+  background: #2b2b2b !important;
+  color: #f3f3f3 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root #view-settings .setting-pill-row .btn-outline-pill.active {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #141414 !important;
+  font-weight: 500 !important;
+}
+
+/* Monochrome Afterlife Switches inside Riff & Audio Modal */
+html.mode-riff body.mode-riff :is(#riff-root, #audio-settings-modal) :is(.m3-switch, .switch) {
+  position: relative !important;
+  display: inline-block !important;
+  width: 36px !important;
+  height: 20px !important;
+  min-width: 36px !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+html.mode-riff body.mode-riff :is(#riff-root, #audio-settings-modal) :is(.m3-switch input, .switch input) {
+  opacity: 0 !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  z-index: 2 !important;
+  cursor: pointer !important;
+}
+
+html.mode-riff body.mode-riff :is(#riff-root, #audio-settings-modal) :is(.m3-switch-slider, .switch-slider) {
+  position: absolute !important;
+  inset: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  background-color: #242424 !important;
+  border: 1px solid #363636 !important;
+  cursor: pointer !important;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out !important;
+}
+
+html.mode-riff body.mode-riff :is(#riff-root, #audio-settings-modal) :is(.m3-switch-slider, .switch-slider)::before {
+  content: "" !important;
+  position: absolute !important;
+  width: 14px !important;
+  height: 14px !important;
+  left: 2px !important;
+  top: 2px !important;
+  bottom: auto !important;
+  border-radius: 50% !important;
+  background-color: #8e8e8e !important;
+  transform: translateX(0) !important;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease-out !important;
+}
+
+html.mode-riff body.mode-riff :is(#riff-root, #audio-settings-modal) :is(.m3-switch input:checked + .m3-switch-slider, .switch input:checked + .switch-slider) {
+  background-color: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+}
+
+html.mode-riff body.mode-riff :is(#riff-root, #audio-settings-modal) :is(.m3-switch input:checked + .m3-switch-slider, .switch input:checked + .switch-slider)::before {
+  width: 14px !important;
+  height: 14px !important;
+  left: 2px !important;
+  top: 2px !important;
+  bottom: auto !important;
+  background-color: #141414 !important;
+  transform: translateX(16px) !important;
+}
+
+/* Monochrome Afterlife Range Sliders in Settings */
+html.mode-riff body.mode-riff #riff-root .m3-range {
+  width: 100% !important;
+  height: 18px !important;
+  margin: 2px 0 !important;
+  background: transparent !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .m3-range::-webkit-slider-runnable-track {
+  height: 3px !important;
+  background: #2c2c2c !important;
+  border-radius: 999px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .m3-range::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 50% !important;
+  background: #f5f5f5 !important;
+  border: 1.5px solid #141414 !important;
+  box-shadow: none !important;
+  margin-top: -4.5px !important;
+}
+
+/* Vertical / Narrow Mode Settings */
+@media (max-width: 960px) {
+  html.mode-riff body.mode-riff #riff-root #view-settings .settings-layout {
+    flex-direction: column !important;
+    gap: 14px !important;
+  }
+
+  html.mode-riff body.mode-riff #riff-root #view-settings .settings-nav {
+    position: static !important;
+    flex: none !important;
+    width: 100% !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    padding-bottom: 10px !important;
+    border-bottom: 1px solid #262626 !important;
+  }
+
+  html.mode-riff body.mode-riff #riff-root #view-settings .settings-nav-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+  }
+
+  html.mode-riff body.mode-riff #riff-root #view-settings .settings-content,
+  html.mode-riff body.mode-riff #riff-root #view-settings .settings-sections {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  html.mode-riff body.mode-riff #riff-root #riff-native-audio-card,
+  html.mode-riff body.mode-riff #riff-root #riff-native-audio-card > div,
+  html.mode-riff body.mode-riff #riff-root #riff-native-audio-card select {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* 2. Equalizer Modal & Non-Inverted Grounded Faders */
+html.mode-riff body.mode-riff #audio-settings-modal .audio-menu-card {
+  background: #171717 !important;
+  border: 1px solid #2a2a2a !important;
+  border-radius: 8px !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55) !important;
+  color: #e2e2e2 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .settings-card-header {
+  border-bottom: 1px solid #242424 !important;
+  padding: 12px 16px !important;
+  margin-bottom: 10px !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .settings-title-group h3 {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: #e5e5e5 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal #btn-close-settings {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  border: none !important;
+  color: #8e8e8e !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal #btn-close-settings:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f3f3f3 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .audio-tabs {
+  background: transparent !important;
+  padding: 0 !important;
+  gap: 4px !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .audio-tab {
+  height: 32px !important;
+  border-radius: 6px !important;
+  color: #8e8e8e !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  background: transparent !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .audio-tab:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #c8c8c8 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .audio-tab.active {
+  background: #2b2b2b !important;
+  color: #f3f3f3 !important;
+  font-weight: 500 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .eq-header-card,
+html.mode-riff body.mode-riff #audio-settings-modal .eq-section-10band,
+html.mode-riff body.mode-riff #audio-settings-modal .setting-item {
+  background: #141414 !important;
+  border: 1px solid #242424 !important;
+  border-radius: 6px !important;
+  padding: 12px 14px !important;
+  box-shadow: none !important;
+  align-items: stretch !important;
+  text-align: left !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .setting-item-top {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .riff-eq-chip {
+  height: 26px !important;
+  padding: 0 10px !important;
+  border-radius: 5px !important;
+  background: #222222 !important;
+  border: 1px solid #343434 !important;
+  color: #c8c8c8 !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  white-space: nowrap !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .riff-eq-chip:hover {
+  background: #2b2b2b !important;
+  color: #f3f3f3 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .riff-eq-chip.active {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #141414 !important;
+  font-weight: 500 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal #btn-reset-eq-bands {
+  height: 26px !important;
+  padding: 0 10px !important;
+  border-radius: 5px !important;
+  background: #222222 !important;
+  border: 1px solid #343434 !important;
+  color: #c8c8c8 !important;
+  font-size: 11.5px !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal #riff-eq-status-label,
+html.mode-riff body.mode-riff #audio-settings-modal #riff-eq-preamp-val {
+  color: #e5e5e5 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal #riff-eq-preamp-slider {
+  background: transparent !important;
+  height: 18px !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal #riff-eq-preamp-slider::-webkit-slider-runnable-track {
+  height: 3px !important;
+  background: linear-gradient(to right, #f5f5f5 0%, #f5f5f5 var(--slider-pct, 50%), #2c2c2c var(--slider-pct, 50%), #2c2c2c 100%) !important;
+  border-radius: 999px !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal #riff-eq-preamp-slider::-webkit-slider-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  background: #f5f5f5 !important;
+  border: 1.5px solid #141414 !important;
+  box-shadow: none !important;
+  margin-top: -4.5px !important;
+}
+
+/* Fix EQ Vertical Faders (transparent input hitbox + crisp 3px center-out rail) */
+html.mode-riff body.mode-riff #audio-settings-modal .eq-band-val {
+  color: #c8c8c8 !important;
+  font-weight: 500 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .eq-band-freq {
+  color: #787878 !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .eq-band-range {
+  background: transparent !important;
+  --eq-rail: #2c2c2c;
+  --eq-fill: #f5f5f5;
+  transform: translate(-50%, -50%) rotate(-90deg) !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .eq-band-range::-webkit-slider-runnable-track {
+  height: 3px !important;
+  background: linear-gradient(to right,
+    #2c2c2c 0%,
+    #2c2c2c var(--eq-fill-start, 50%),
+    #f5f5f5 var(--eq-fill-start, 50%),
+    #f5f5f5 var(--eq-fill-end, 50%),
+    #2c2c2c var(--eq-fill-end, 50%),
+    #2c2c2c 100%) !important;
+  border-radius: 999px !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .eq-band-range::-webkit-slider-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 50% !important;
+  background: #f5f5f5 !important;
+  border: 1.5px solid #141414 !important;
+  box-shadow: none !important;
+  margin-top: -4.5px !important;
+}
+
+html.mode-riff body.mode-riff #audio-settings-modal .eq-band-range:hover::-webkit-slider-thumb {
+  transform: scale(1.15) !important;
+}
+
+/* 3. Right Lyrics Side Panel (grounded, right-aligned MingCute controls, no floating island) */
+html.mode-riff body.mode-riff #riff-root .right-panel {
+  background: #171717 !important;
+  border-left: 1px solid #2a2a2a !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .right-panel.hidden {
+  margin: 0 !important;
+  padding: 0 !important;
+  border-left-width: 0 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .right-panel-header {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid #242424 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-shrink: 0 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .right-panel-header-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root :is(#btn-tv-karaoke, #btn-close-right-panel) {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #8e8e8e !important;
+  opacity: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html.mode-riff body.mode-riff #riff-root :is(#btn-tv-karaoke, #btn-close-right-panel):hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f3f3f3 !important;
+}
+
+html.mode-riff body.mode-riff #riff-root :is(#btn-tv-karaoke, #btn-close-right-panel) svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .right-panel.lyrics-empty .lyrics-section {
+  position: static !important;
+  display: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .right-panel-artwork-box {
+  margin: 0 !important;
+  padding: 16px 16px 12px !important;
+  border-bottom: 1px solid #242424 !important;
+  align-items: flex-end !important;
+  text-align: right !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .right-panel-meta {
+  width: 100% !important;
+  align-items: flex-end !important;
+  text-align: right !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .right-panel-title,
+html.mode-riff body.mode-riff #riff-root .right-panel-artist {
+  text-align: right !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .cover-container,
+html.mode-riff body.mode-riff #riff-root .right-panel-cover {
+  border-radius: 6px !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .lyrics-section {
+  padding: 12px 16px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.mode-riff body.mode-riff #riff-root .lyric-line {
+  text-align: right !important;
+}
+
+@media (max-width: 960px) {
+  html.mode-riff body.mode-riff #riff-root .right-panel {
+    position: fixed !important;
+    top: 36px !important;
+    bottom: 64px !important;
+    right: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  body.mode-riff .right-panel:not(.hidden) {
+    width: min(280px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+}
+
+/* 4. Smooth Directional Tab & Settings Transitions (compositor-only, no blur/reflow) */
+@keyframes afterlifeModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html.mode-riff body.mode-riff #riff-root .content-view.active,
+html.mode-riff body.mode-riff #riff-root .settings-section.active {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+html.mode-riff body.mode-riff .modal-backdrop:not(.hidden) :is(.settings-card, .dialog-card) {
+  animation: afterlifeModalPop 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}

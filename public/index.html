@@ -11,24 +11,30 @@
     <!-- FontAwesome for icons -->
     <link rel="stylesheet" href="libs/fontawesome/all.min.css">
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3.3.4">
     <link rel="icon" type="image/png" href="/assets/icon.png">
 
-    <!-- Google Sans for Riff M3 UI -->
+    <!-- Google Sans & Inter for Riff UI -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Text:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Text:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <!-- Riff M3 UI Stylesheet -->
-    <link rel="stylesheet" id="riff-stylesheet" href="riff.css">
+    <link rel="stylesheet" id="riff-stylesheet" href="riff.css?v=3.3.4">
     <script>
         (function() {
             var mode = localStorage.getItem('moonplayer_ui_mode') || 'moon';
             var themeMode = localStorage.getItem('riff_theme_mode') || 'dark';
             var isLight = themeMode === 'light' || (themeMode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
-            var color = localStorage.getItem('riff_theme_color') || '#D0BCFF';
+            var color = localStorage.getItem('riff_theme_color') || '#f5f5f5';
             var container = localStorage.getItem('riff_theme_container');
             var onContainer = localStorage.getItem('riff_theme_on_container');
             var onPrimary = localStorage.getItem('riff_theme_on_primary');
+
+            if (!localStorage.getItem('riff_theme_color')) {
+                if (!container) container = isLight ? '#E8E8E8' : '#2b2b2b';
+                if (!onContainer) onContainer = isLight ? '#141414' : '#f3f3f3';
+                if (!onPrimary) onPrimary = isLight ? '#ffffff' : '#141414';
+            }
 
             if (!container || !onContainer) {
                 var hex = (color || '#D0BCFF').replace('#', '');
@@ -74,14 +80,15 @@
                     '--md-sys-color-on-surface: #1B1B1F !important;' +
                     '--md-sys-color-on-surface-variant: #46464F !important;'
                 ) : (
-                    '--md-sys-color-background-solid: #121214 !important;' +
-                    '--md-sys-color-background: #121214 !important;' +
-                    '--md-sys-color-surface: #121214 !important;' +
-                    '--md-sys-color-surface-container: #1E1F22 !important;' +
-                    '--md-sys-color-surface-container-high: #28292C !important;' +
-                    '--md-sys-color-surface-container-highest: #333438 !important;' +
-                    '--md-sys-color-on-surface: #E6E6E8 !important;' +
-                    '--md-sys-color-on-surface-variant: #CAC4D0 !important;'
+                    '--md-sys-color-background-solid: #141414 !important;' +
+                    '--md-sys-color-background: #141414 !important;' +
+                    '--md-sys-color-surface: #141414 !important;' +
+                    '--md-sys-color-surface-container-low: #171717 !important;' +
+                    '--md-sys-color-surface-container: #1e1e1e !important;' +
+                    '--md-sys-color-surface-container-high: #252525 !important;' +
+                    '--md-sys-color-surface-container-highest: #2b2b2b !important;' +
+                    '--md-sys-color-on-surface: #e2e2e2 !important;' +
+                    '--md-sys-color-on-surface-variant: #8e8e8e !important;'
                 )) +
             '}';
             document.head.appendChild(styleTag);
@@ -133,6 +140,21 @@
         </div>
         <div id="loading-hint" class="loading-hint">Hint: you can change background effects in settings</div>
     </div>
+
+    <!-- Classic UI Custom Top Bar -->
+    <header class="moon-titlebar" id="moon-titlebar">
+      <div class="titlebar-drag-hit" data-tauri-drag-region></div>
+      <div class="moon-titlebar-left">
+        <span class="moon-app-title">MoonPlayer</span>
+      </div>
+      <div class="moon-titlebar-right">
+        <div class="moon-window-controls">
+          <button type="button" class="moon-win-btn" id="moon-btn-minimize" aria-label="Minimize" title="Minimize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+          <button type="button" class="moon-win-btn" id="moon-btn-maximize" aria-label="Maximize" title="Maximize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.75" y="1.75" width="6.5" height="6.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+          <button type="button" class="moon-win-btn moon-win-btn-close" id="moon-btn-close" aria-label="Close" title="Close"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+        </div>
+      </div>
+    </header>
 
     <!-- Floating Dynamic Island -->
     <div class="dynamic-island-container">
@@ -761,87 +783,85 @@
 
   
 
-  <div class="top-nav">
-    <div class="search-box-wrapper">
-      <div class="search-box">
-        <button id="search-icon-btn" class="search-icon-btn" title="Search" type="button">
-          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="7"></circle>
-            <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
-          </svg>
+  <header class="riff-titlebar" id="titlebar">
+    <div class="titlebar-drag-hit" data-tauri-drag-region></div>
+    <div class="riff-titlebar-left">
+      <span class="riff-app-title">MoonPlayer</span>
+    </div>
+    <div class="riff-titlebar-right">
+      <div class="riff-window-controls">
+        <button type="button" class="riff-win-btn" id="btn-minimize" aria-label="Minimize" title="Minimize">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
         </button>
-        <input type="text" id="riff-search-input" placeholder="Search tracks, artists, or albums..." autocomplete="off">
-        <button id="search-clear-btn" class="search-clear-btn hidden" title="Clear">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <button type="button" class="riff-win-btn" id="btn-maximize" aria-label="Maximize" title="Maximize">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.75" y="1.75" width="6.5" height="6.5" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button type="button" class="riff-win-btn riff-win-btn-close" id="btn-close" aria-label="Close" title="Close">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
         </button>
       </div>
     </div>
-    <div class="platform-switch-container" id="platform-switch-container">
-      <button type="button" class="platform-btn active" data-platform="local" id="platform-btn-local" title="Local library">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-        </svg>
-        <span>Local</span>
-      </button>
-      <button type="button" class="platform-btn" data-platform="soundcloud" id="platform-btn-soundcloud" title="SoundCloud stream">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M11.56 8.87V17h8.84c1.99 0 3.6-1.61 3.6-3.6 0-1.85-1.4-3.37-3.21-3.57-.42-2.73-2.77-4.83-5.63-4.83-1.64 0-3.12.69-4.17 1.8A5.98 5.98 0 0 0 11.56 8.87zM8.33 17h1.67V9.75c-.53.2-1.09.52-1.67.92V17zm-3.33 0h1.67v-5.25c-.53.4-1.09.84-1.67 1.33V17zm-3.33 0h1.67v-3.33c-.53.5-1.09 1.05-1.67 1.63V17z"/>
-        </svg>
-        <span>SoundCloud</span>
-      </button>
-    </div>
-  </div>
+  </header>
 
   <div class="app-layout">
     <aside class="sidebar" id="sidebar">
       <nav class="sidebar-nav">
         <div class="nav-active-indicator" id="nav-active-indicator"></div>
 
-        <button class="nav-item" data-view="playlists" id="nav-playlists" title="Playlists">
-          <div class="nav-indicator">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3"></path>
-            </svg>
-          </div>
-        </button>
-
         <button class="nav-item active" data-view="local" id="nav-local" title="My files">
           <div class="nav-indicator">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M2 11h20v8c-.017.43-.129.83-.386 1.181c-.385.526-.973.793-1.614.819H4c-1.146-.046-1.954-.854-2-2Zm10.48-5.5H20c.969.039 1.814.692 1.974 1.676L22 7.5V9H2V5c.013-.325.072-.628.223-.919C2.574 3.403 3.252 3.03 4 3h5.52a2.1 2.1 0 0 1 1.561.751Z"/>
             </svg>
           </div>
+          <span class="nav-label">My files</span>
+        </button>
+
+        <button class="nav-item" data-view="playlists" id="nav-playlists" title="Playlists">
+          <div class="nav-indicator">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M18 6.388V17.5c-.05 1.607-1.049 2.991-2.638 3.393c-2.738.692-5.148-2.021-4.126-4.658a3.51 3.51 0 0 1 2.825-2.208c.684-.085 1.31.052 1.939.31V5c.042-.711.628-1.133 1.316-.949l3 1.001c.286.114.513.307.622.602c.106.286.073.611-.087.872c-.25.407-.722.543-1.167.423ZM8.229 17.026c.895.209 1.035 1.47.211 1.872A1 1 0 0 1 8 19H4c-.46-.026-.865-.305-.974-.771c-.15-.645.344-1.193.974-1.229h4Zm2-6c1.017.237 1.017 1.711 0 1.948L10 13H4c-.46-.026-.865-.305-.974-.771c-.15-.645.344-1.193.974-1.229h6Zm3-6c1.134.265.976 1.905-.229 1.974H4c-.544-.031-1-.431-1-1s.456-.969 1-1h9Z"/>
+            </svg>
+          </div>
+          <span class="nav-label">Playlists</span>
+        </button>
+
+        <button class="nav-item" data-view="soundcloud" id="nav-soundcloud" title="SoundCloud">
+          <div class="nav-indicator">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M17.586 8.212c.896.291 1.704.681 2.413 1.315c2.964 2.652 2.551 7.449-.815 9.56c-.966.605-2.051.886-3.184.913H7a5 5 0 0 1-1.008-.102a5.02 5.02 0 0 1-2.85-1.718c-1.568-1.899-1.492-4.749.177-6.563c.483-.526 1.049-.884 1.682-1.201c.033-.585.087-1.142.249-1.708a6.55 6.55 0 0 1 2.526-3.536c2.739-1.918 6.527-1.42 8.686 1.129c.49.579.828 1.218 1.124 1.911"/>
+            </svg>
+          </div>
+          <span class="nav-label">SoundCloud</span>
         </button>
 
         <button class="nav-item" data-view="history" id="nav-history" title="History">
           <div class="nav-indicator">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M12.746 2.027a10 10 0 0 1 4.699 1.584c5.563 3.618 6.124 11.579 1.116 15.936a10 10 0 0 1-2.998 1.8a10.1 10.1 0 0 1-4.309.626a10 10 0 0 1-4.699-1.584C.992 16.771.431 8.81 5.439 4.453a10 10 0 0 1 2.998-1.8a10.1 10.1 0 0 1 4.309-.626M13 11.586V7c-.036-.63-.584-1.124-1.229-.974c-.466.109-.745.514-.771.974v5c.01.201.055.385.168.555l.125.152l3 3c.41.359 1.009.405 1.414 0s.359-1.004 0-1.414Z"/>
             </svg>
           </div>
+          <span class="nav-label">History</span>
         </button>
 
         <button class="nav-item" data-view="queue" id="nav-queue" title="Queue">
           <div class="nav-indicator">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="8" y1="6" x2="21" y2="6"></line>
-              <line x1="8" y1="12" x2="21" y2="12"></line>
-              <line x1="8" y1="18" x2="21" y2="18"></line>
-              <line x1="3" y1="6" x2="3.01" y2="6"></line>
-              <line x1="3" y1="12" x2="3.01" y2="12"></line>
-              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M20.27 17.524c1.621.293 1.621 2.659 0 2.952L20 20.5H9c-.717-.032-1.344-.502-1.476-1.23c-.172-.953.543-1.728 1.476-1.77h11Zm-15.5 0a1.516 1.516 0 0 1 1.206 1.746a1.516 1.516 0 0 1-1.746 1.206a1.516 1.516 0 0 1-1.206-1.746a1.516 1.516 0 0 1 1.746-1.206m15.5-7c1.621.293 1.621 2.659 0 2.952L20 13.5H9c-.717-.032-1.344-.502-1.476-1.23c-.172-.953.543-1.728 1.476-1.77h11Zm-15.5 0a1.516 1.516 0 0 1 1.206 1.746a1.516 1.516 0 0 1-1.746 1.206a1.516 1.516 0 0 1-1.206-1.746a1.516 1.516 0 0 1 1.746-1.206m15.5-7c1.621.293 1.621 2.659 0 2.952L20 6.5H9c-.717-.032-1.344-.502-1.476-1.23C7.352 4.317 8.067 3.542 9 3.5h11Zm-15.5 0A1.516 1.516 0 0 1 5.976 5.27A1.516 1.516 0 0 1 4.23 6.476A1.516 1.516 0 0 1 3.024 4.73A1.516 1.516 0 0 1 4.77 3.524"/>
             </svg>
-            
           </div>
+          <span class="nav-label">Queue</span>
         </button>
 
         <div class="rail-divider"></div>
 
         <button class="nav-item" data-view="settings" id="nav-settings" title="Settings">
           <div class="nav-indicator">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M15.181 2.537c.473.083 1.105.412 1.526.637q.61.326 1.169.733c.441.32.874.631 1.021 1.179c.091.337.021.662.025 1.005c.008.579.149 1.154.439 1.658a3.4 3.4 0 0 0 1.217 1.21c.522.31.978.438 1.206 1.064c.11.301.162.918.179 1.106l.037.87c0 .507-.049 1.22-.148 1.72a1.53 1.53 0 0 1-.673 1.004c-.316.204-.662.33-.965.562a3.3 3.3 0 0 0-.853.964a3.4 3.4 0 0 0-.439 1.658c-.004.343.066.668-.025 1.005a1.5 1.5 0 0 1-.26.529c-.183.235-.561.504-.761.65c-.738.537-1.571 1.01-2.439 1.301c-.811.272-1.126-.076-1.78-.443a3.4 3.4 0 0 0-1.657-.45c-.582 0-1.151.166-1.657.45c-.654.367-.969.715-1.78.443c-.868-.291-1.701-.764-2.439-1.301c-.2-.145-.578-.415-.761-.65a1.5 1.5 0 0 1-.26-.529c-.091-.337-.021-.662-.025-1.005a3.4 3.4 0 0 0-.439-1.658a3.4 3.4 0 0 0-1.217-1.209c-.642-.381-1.109-.486-1.275-1.321C2.049 13.22 2 12.505 2 11.999s.049-1.221.147-1.72c.083-.415.317-.773.674-1.003c.317-.204.662-.33.965-.563c.343-.263.636-.589.853-.964c.29-.504.431-1.079.439-1.658c.005-.452-.082-.854.126-1.278c.259-.527 1.016-.994 1.491-1.292q.588-.369 1.221-.653c.356-.159.751-.353 1.156-.352c.518 0 .843.293 1.271.533a3.35 3.35 0 0 0 2.088.421a3.5 3.5 0 0 0 1.226-.421c.529-.296.867-.627 1.524-.512m-3.588 6.489a3 3 0 0 0-1.714.852c-2.018 2.017-.295 5.475 2.528 5.094a3 3 0 0 0 1.714-.852c2.018-2.017.295-5.475-2.528-5.094"/>
+            </svg>
           </div>
+          <span class="nav-label">Settings</span>
         </button>
       </nav>
     </aside>
@@ -927,6 +947,11 @@
           <button class="btn-outline-pill sc-subtab active" data-sctab="likes">Liked tracks</button>
           <button class="btn-outline-pill sc-subtab" data-sctab="playlists">Liked playlists</button>
           <button class="btn-outline-pill sc-subtab" data-sctab="trending">Trending</button>
+        </div>
+
+        <div class="view-search-box" id="sc-search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+          <input type="text" class="view-search-input" id="sc-search-input" placeholder="Search SoundCloud tracks, artists..." autocomplete="off">
         </div>
 
         <div class="tracks-list" id="sc-tracks-list">
@@ -1093,46 +1118,23 @@
           <div class="settings-layout">
             <nav class="settings-nav" id="settings-nav">
               <button class="settings-nav-btn active" data-cat="interface">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
-                  <line x1="3" x2="21" y1="9" y2="9"/>
-                  <line x1="9" x2="9" y1="21" y2="9"/>
-                </svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M11 21V10h10v9c-.046 1.146-.854 1.954-2 2Zm-2 0H5c-1.146-.046-1.954-.854-2-2v-9h6ZM21 8H3V5c.046-1.146.854-1.954 2-2h14c1.146.046 1.954.854 2 2Z"/></svg>
                 <span>Interface</span>
               </button>
               <button class="settings-nav-btn" data-cat="theme">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="13.5" cy="6.5" r=".5"/>
-                  <circle cx="17.5" cy="10.5" r=".5"/>
-                  <circle cx="8.5" cy="7.5" r=".5"/>
-                  <circle cx="6.5" cy="12.5" r=".5"/>
-                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.4-10-8.4z"/>
-                </svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12.746 2.027c4.63.341 8.466 3.902 9.146 8.495c.134.912.144 1.842.027 2.755c-.102.798-.302 1.541-.861 2.145c-.841.909-2.126 1.215-3.321 1.048l-1.739-.29a1.35 1.35 0 0 0-1.124.36c-.322.299-.493.717-.38 1.155c.058.227.187.43.259.652c.093.288.144.589.149.891c.022 1.281-.824 2.476-2.112 2.712c-.491.09-1.047.059-1.536.023a10 10 0 0 1-4.699-1.584C.992 16.771.431 8.81 5.439 4.453a10 10 0 0 1 2.998-1.8a10.1 10.1 0 0 1 4.309-.626M7.23 11.024a1.516 1.516 0 0 0-1.206 1.746a1.516 1.516 0 0 0 1.746 1.206a1.516 1.516 0 0 0 1.206-1.746a1.516 1.516 0 0 0-1.746-1.206m7-4a1.516 1.516 0 0 0-1.206 1.746a1.516 1.516 0 0 0 1.746 1.206a1.516 1.516 0 0 0 1.206-1.746a1.516 1.516 0 0 0-1.746-1.206m-5 0A1.516 1.516 0 0 0 8.024 8.77A1.516 1.516 0 0 0 9.77 9.976a1.516 1.516 0 0 0 1.206-1.746A1.516 1.516 0 0 0 9.23 7.024"/></svg>
                 <span>Theme</span>
               </button>
               <button class="settings-nav-btn" data-cat="audio">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-                </svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M6.68 15.999H4c-.43-.017-.83-.129-1.181-.386c-.526-.385-.793-.973-.819-1.614v-4c.046-1.146.854-1.954 2-2h2.68l6.581-4.7c.258-.165.538-.246.844-.187c.534.103.868.554.895 1.081v15.612c-.016.305-.113.58-.339.795c-.395.375-.956.384-1.4.1Zm12.592-9.435c.565.16 1.333 1.204 1.636 1.679a7.06 7.06 0 0 1 .321 6.953a7 7 0 0 1-1.105 1.573c-.296.317-.606.676-1.07.701c-.718.039-1.252-.707-.981-1.375c.124-.304.413-.498.626-.731A5.03 5.03 0 0 0 20 11.999c0-1.063-.343-2.11-.974-2.966l-.327-.398c-.274-.301-.614-.517-.685-.944c-.119-.71.564-1.322 1.258-1.127m-2 2.237c.303.085.524.322.726.55c1.319 1.494 1.319 3.803 0 5.296c-.257.291-.536.565-.944.587a1.005 1.005 0 0 1-1.053-.944c-.032-.596.484-.849.744-1.313a2 2 0 0 0 0-1.956c-.152-.27-.391-.437-.565-.685a1.01 1.01 0 0 1 .247-1.393c.243-.17.559-.223.845-.142"/></svg>
                 <span>Audio & Playback</span>
               </button>
               <button class="settings-nav-btn" data-cat="integrations">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 22v-5"/>
-                  <path d="M9 8V2"/>
-                  <path d="M15 8V2"/>
-                  <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>
-                </svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M22.134 16.496a6 6 0 0 1-1.249 3.327c-1.673 2.15-4.674 2.913-7.168 1.812c-.674-.298-1.25-.715-1.785-1.217l-2.154-2.155c-.231-.259-.39-.541-.43-.892c-.139-1.24 1.232-2.102 2.289-1.438l.262.209l2.089 2.089c.642.603 1.439.956 2.332.903c.476-.028.944-.17 1.354-.414a3.03 3.03 0 0 0 1.336-1.702c.335-1.101-.008-2.209-.779-3.03l-2.089-2.089c-.638-.714-.588-1.796.263-2.33c.61-.384 1.339-.255 1.858.209l2.155 2.154c1.167 1.242 1.817 2.847 1.716 4.564M8.862 10.93c-.749-1.191.437-2.679 1.765-2.214c.244.085.375.185.565.355l4.243 4.243c.464.519.593 1.248.209 1.858c-.534.851-1.616.901-2.33.263l-4.243-4.243Zm1.337-4.936c-2.017-1.57-4.977 0-4.827 2.547c.045.767.384 1.425.904 1.977l2.088 2.089c.17.19.27.321.355.565c.412 1.177-.734 2.323-1.911 1.911c-.244-.085-.375-.185-.565-.355l-2.155-2.154c-.502-.535-.919-1.111-1.217-1.785c-1.101-2.494-.338-5.495 1.812-7.167a6 6 0 0 1 3.327-1.25c1.717-.101 3.322.549 4.564 1.716l2.154 2.155c.17.19.27.321.355.565c.112.319.112.672 0 .991c-.38 1.085-1.663 1.292-2.476.565l-2.089-2.088Z"/></svg>
                 <span>Integrations</span>
               </button>
               <button class="settings-nav-btn" data-cat="about">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path d="M12 16v-4"/>
-                  <path d="M12 8h.01"/>
-                </svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12.746 2.027a10 10 0 0 1 4.699 1.584c5.563 3.618 6.124 11.579 1.116 15.936a10 10 0 0 1-2.998 1.8a10.1 10.1 0 0 1-4.309.626a10 10 0 0 1-4.699-1.584C.992 16.771.431 8.81 5.439 4.453a10 10 0 0 1 2.998-1.8a10.1 10.1 0 0 1 4.309-.626M11 12v5c.013.233.071.441.22.625c.197.246.473.357.78.375c.295.017.66.035.94-.102a1.01 1.01 0 0 0 .365-1.491c-.109-.147-.158-.166-.305-.272V11c-.033-.568-.432-.967-1-1h-1a1.04 1.04 0 0 0-.625.22c-.562.45-.462 1.362.185 1.678c.184.09.24.079.44.102m1-5c-1.432.163-1.225 2.001.002 2c1.049-.001 1.382-1.438.44-1.898c-.111-.055-.317-.116-.442-.102"/></svg>
                 <span>About</span>
               </button>
             </nav>
@@ -1363,7 +1365,7 @@
                     <img src="assets/icon.png" alt="MoonPlayer" style="width: 48px; height: 48px; border-radius: 12px;">
                     <div>
                       <div style="font-size: 18px; font-weight: 700; color: #fff;">MoonPlayer</div>
-                      <div style="font-size: 13px; color: var(--md-sys-color-primary, #a8c7fa); font-weight: 500;">Version 3.2 + Riff M3 UI Engine</div>
+                      <div style="font-size: 13px; color: var(--md-sys-color-primary, #a8c7fa); font-weight: 500;">Version 3.3 + Riff UI</div>
                     </div>
                   </div>
                   <div style="font-size: 13px; color: var(--md-sys-color-outline, #938f99); line-height: 1.5;">
@@ -1387,8 +1389,11 @@
       <div class="right-panel-banner" id="right-panel-banner"><div class="banner-image"></div></div>
       <div class="right-panel-header">
         <div class="right-panel-header-actions">
-          <button class="btn-icon-pill" id="btn-close-right-panel" title="Close panel">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <button class="btn-icon-pill" id="btn-tv-karaoke" title="Fullscreen karaoke" aria-label="Fullscreen karaoke">
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m5 17.586l4.793-4.793c.409-.359 1.01-.404 1.414 0s.359 1.005 0 1.414L6.414 19H9c1.204.079 1.357 1.672.259 1.966L9 21H4c-.271-.018-.511-.096-.707-.293c-.197-.196-.275-.436-.293-.707v-5l.034-.259C3.328 13.643 4.921 13.796 5 15ZM17.586 5H15c-1.204-.079-1.357-1.672-.259-1.966L15 3h5c.271.018.511.096.707.293c.197.196.275.436.293.707v5l-.034.259c-.294 1.098-1.887.945-1.966-.259V6.414l-4.793 4.793c-.409.359-1.01.404-1.414 0s-.359-1.005 0-1.414Z"/></svg>
+          </button>
+          <button class="btn-icon-pill" id="btn-close-right-panel" title="Close panel" aria-label="Close panel">
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.586 12.001L4.929 6.344c-.359-.41-.404-1.01 0-1.414c.404-.405 1.005-.359 1.414 0L12 10.586l5.657-5.656c.409-.359 1.01-.404 1.414 0s.359 1.005 0 1.414l-5.657 5.657l5.657 5.656c.359.41.404 1.011 0 1.415s-1.005.359-1.414 0L12 13.415l-5.657 5.657c-.409.359-1.01.404-1.414 0s-.359-1.005 0-1.414Z"/></svg>
           </button>
         </div>
       </div>
@@ -1397,15 +1402,15 @@
         <div class="cover-container" id="cover-container">
           <img src="" alt="" class="right-panel-cover" id="right-panel-cover">
           <div class="right-panel-cover-fallback" id="right-panel-fallback">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 10.72v6.779c-.062 2.305-1.673 4.221-4.01 4.473a4.5 4.5 0 0 1-1.912-.203a4.53 4.53 0 0 1-2.21-1.613a4.53 4.53 0 0 1-.842-3.148c.269-2.483 2.545-4.275 5.021-3.976c.721.087 1.335.36 1.953.725V6.44c.043-1.341.793-2.381 2.051-2.846l3.975-1.324c.343-.098.685-.107 1.022.026c.588.232.925.78.952 1.397v3.585c-.035.883-.541 1.585-1.367 1.897Z"/></svg>
           </div>
           <div class="vinyl-overlay hidden" id="vinyl-overlay"></div>
           <button id="btn-right-panel-art" title="Change cover/banner for this track" aria-label="Change cover/banner for this track">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.77 7.024a1.516 1.516 0 0 1 1.206 1.746a1.516 1.516 0 0 1-1.746 1.206a1.516 1.516 0 0 1-1.206-1.746a1.516 1.516 0 0 1 1.746-1.206m4.554-3.998C21.308 3.186 21.961 4.031 22 5v14c-.022.535-.202 1.03-.586 1.414s-.879.564-1.414.586H4c-.535-.022-1.03-.202-1.414-.586S2.022 19.535 2 19V5c.046-1.146.854-1.954 2-2h16ZM4 5v11.1l5.171-5.171c.432-.378.983-.378 1.415 0l4.242 4.242l1.415-1.414c.432-.378.982-.378 1.414 0L20 16.101V5Z"/></svg>
           </button>
         </div>
         <div class="right-panel-meta">
-          <div class="right-panel-title-row" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0;">
+          <div class="right-panel-title-row" style="display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0;">
             <h3 class="right-panel-title" id="right-panel-title" style="flex: 1; min-width: 0;">No track playing</h3>
           </div>
           <span class="right-panel-artist" id="right-panel-artist">Select a track to listen</span>
@@ -1413,13 +1418,6 @@
       </div>
 
       <div class="lyrics-section">
-        <div class="lyrics-header">
-          <div class="lyrics-header-actions">
-            <button class="lyrics-action-btn" id="btn-tv-karaoke" title="Fullscreen karaoke" aria-label="Fullscreen karaoke">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-            </button>
-          </div>
-        </div>
         <div class="lyrics-container" id="lyrics-container"></div>
       </div>
     </aside>
@@ -1566,22 +1564,22 @@
     <div class="settings-card audio-menu-card">
       <div class="settings-card-header">
         <div class="settings-title-group">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.829 17H20l.229.026c.797.186 1.033 1.244.396 1.754A1.04 1.04 0 0 1 20 19h-1.171c-.146.346-.299.657-.546.946c-1.088 1.277-3.08 1.398-4.315.261c-.372-.343-.602-.747-.797-1.207H4c-.544-.031-1-.431-1-1s.456-.969 1-1h9.171c.146-.346.299-.657.546-.946c1.088-1.277 3.08-1.398 4.315-.261c.372.343.602.747.797 1.207m-8-6H20c.544.031 1 .431 1 1s-.456.969-1 1h-9.171c-.195.46-.425.864-.797 1.207c-1.235 1.137-3.227 1.016-4.315-.261c-.246-.289-.399-.6-.546-.946H4a1.04 1.04 0 0 1-.625-.22c-.637-.51-.401-1.568.396-1.754L4 11h1.171c.147-.346.3-.657.546-.946c1.088-1.277 3.08-1.398 4.315-.261c.372.343.602.747.797 1.207m8-6H20l.229.026c.797.186 1.033 1.244.396 1.754A1.04 1.04 0 0 1 20 7h-1.171c-.195.46-.425.864-.797 1.207c-1.235 1.137-3.227 1.016-4.315-.261c-.247-.289-.4-.6-.546-.946H4c-.544-.031-1-.431-1-1s.456-.969 1-1h9.171c.195-.46.425-.864.797-1.207c1.235-1.137 3.227-1.016 4.315.261c.247.289.4.6.546.946"/></svg>
           <h3>Audio</h3>
         </div>
-        <button class="btn-icon-pill" id="btn-close-settings" title="Close">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <button class="btn-icon-pill" id="btn-close-settings" title="Close" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.586 12.001L4.929 6.344c-.359-.41-.404-1.01 0-1.414c.404-.405 1.005-.359 1.414 0L12 10.586l5.657-5.656c.409-.359 1.01-.404 1.414 0s.359 1.005 0 1.414l-5.657 5.657l5.657 5.656c.359.41.404 1.011 0 1.415s-1.005.359-1.414 0L12 13.415l-5.657 5.657c-.409.359-1.01.404-1.414 0s-.359-1.005 0-1.414Z"/></svg>
         </button>
       </div>
 
       <div class="audio-modal-layout">
         <nav class="audio-tabs" id="audio-tabs">
           <button type="button" class="audio-tab active" data-audio-tab="eq">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.829 17H20l.229.026c.797.186 1.033 1.244.396 1.754A1.04 1.04 0 0 1 20 19h-1.171c-.146.346-.299.657-.546.946c-1.088 1.277-3.08 1.398-4.315.261c-.372-.343-.602-.747-.797-1.207H4c-.544-.031-1-.431-1-1s.456-.969 1-1h9.171c.146-.346.299-.657.546-.946c1.088-1.277 3.08-1.398 4.315-.261c.372.343.602.747.797 1.207m-8-6H20c.544.031 1 .431 1 1s-.456.969-1 1h-9.171c-.195.46-.425.864-.797 1.207c-1.235 1.137-3.227 1.016-4.315-.261c-.246-.289-.399-.6-.546-.946H4a1.04 1.04 0 0 1-.625-.22c-.637-.51-.401-1.568.396-1.754L4 11h1.171c.147-.346.3-.657.546-.946c1.088-1.277 3.08-1.398 4.315-.261c.372.343.602.747.797 1.207m8-6H20l.229.026c.797.186 1.033 1.244.396 1.754A1.04 1.04 0 0 1 20 7h-1.171c-.195.46-.425.864-.797 1.207c-1.235 1.137-3.227 1.016-4.315-.261c-.247-.289-.4-.6-.546-.946H4c-.544-.031-1-.431-1-1s.456-.969 1-1h9.171c.195-.46.425-.864.797-1.207c1.235-1.137 3.227-1.016 4.315.261c.247.289.4.6.546.946"/></svg>
             <span>Equalizer</span>
           </button>
           <button type="button" class="audio-tab" data-audio-tab="sleep">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M13.574 3.137c1.471.211 3.002.972 4.142 1.911c5.493 4.52 3.788 13.389-2.999 15.534a9 9 0 0 1-10.064-3.383a9 9 0 0 1-1.374-2.968c-.032-.126-.164-.623-.157-.869c.018-.614.618-1.086 1.219-.953c.271.06.517.204.78.291l.604.164c.425.092.839.134 1.275.136a6.03 6.03 0 0 0 4.777-2.37a6.03 6.03 0 0 0 .923-5.509c-.173-.527-.495-1.003-.152-1.534q.105-.163.263-.277c.225-.162.491-.212.763-.173"/></svg>
             <span>Sleep</span>
           </button>
         </nav>
@@ -2473,15 +2471,15 @@
     <!-- fuse.js for typo-tolerant smart search -->
     <script src="libs/fuse.min.js"></script>
     <!-- App Logic -->
-    <script src="script.js"></script>
+    <script src="script.js?v=3.3.4"></script>
     <!-- MoonPlayer 3.2 native Rust audio bridge + adaptive UI fixes -->
-    <script src="moon-audio-ui.js"></script>
+    <script src="moon-audio-ui.js?v=3.3.4"></script>
     <!-- Riff M3 Helper Scripts -->
-    <script src="m3shapes.js"></script>
-    <script src="lyrics-rtl.js"></script>
-    <script src="track-sort.js"></script>
-    <script src="search-text.js"></script>
-    <script src="riff-ui.js"></script>
+    <script src="m3shapes.js?v=3.3.4"></script>
+    <script src="lyrics-rtl.js?v=3.3.4"></script>
+    <script src="track-sort.js?v=3.3.4"></script>
+    <script src="search-text.js?v=3.3.4"></script>
+    <script src="riff-ui.js?v=3.3.4"></script>
 
 </body>
 </html>

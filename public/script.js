@@ -958,7 +958,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         try {
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const wantNative = !!(window.MoonNativeAudio && window.MoonNativeAudio.enabled);
+            if (wantNative) {
+                try {
+                    audioContext = new AudioCtx({ sinkId: { type: 'none' } });
+                } catch (_) {
+                    audioContext = new AudioCtx();
+                }
+            } else {
+                audioContext = new AudioCtx();
+            }
             analyser = audioContext.createAnalyser();
             analyser.fftSize = 64; // 32 frequency bins
 
@@ -998,6 +1008,10 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Start Visualizer loop if active/expanded
             startVisualizerIfNeeded();
+
+            if (window.MoonNativeAudio && typeof window.MoonNativeAudio.install === 'function') {
+                window.MoonNativeAudio.install(audioContext, sourceNode, analyser, audioContext.destination);
+            }
         } catch (e) {
             console.error("Web Audio API not supported / blocked:", e);
         }
@@ -1299,7 +1313,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 0; i < barCount; i++) {
             const bar = bars[i];
 
-            if (isPlaying) {
+            if (bgAudio && !bgAudio.paused) {
                 if (hasRealData) {
                     const val = dataArray[i] || 0;
                     let frequencyBoost = 1.0;
@@ -10021,6 +10035,9 @@ document.addEventListener('DOMContentLoaded', () => {
         getActiveLyricIndex: () => (typeof currentLyricsIndex !== 'undefined' ? currentLyricsIndex : -1),
         getAnalyser: () => (typeof analyser !== 'undefined' ? analyser : null),
         getDataArray: () => (typeof dataArray !== 'undefined' ? dataArray : null),
+        getAudioContext: () => (typeof audioContext !== 'undefined' ? audioContext : null),
+        getSourceNode: () => (typeof sourceNode !== 'undefined' ? sourceNode : null),
+        initAudioContext: () => { initAudioContext(); return audioContext; },
         openFolderPicker: () => {
             const path = prompt('Enter path of music folder to add to library (e.g. D:\Music):');
             if (path && path.trim()) {
@@ -10806,16 +10823,15 @@ document.addEventListener('DOMContentLoaded', () => {
             isVisualizerActive = false;
         } else {
             document.body.classList.remove('app-hidden');
-            if (isSnowEnabled && snowContainer && snowContainer.childElementCount < snowflakeCount) {
+            if (typeof isSnowEnabled !== 'undefined' && isSnowEnabled && snowContainer && snowContainer.childElementCount < snowflakeCount) {
                 for (let i = snowContainer.childElementCount; i < snowflakeCount; i++) {
                     createSnowflake();
                 }
             }
-            if (isPlaying) {
+            if (typeof bgAudio !== 'undefined' && bgAudio && !bgAudio.paused) {
                 startVisualizerIfNeeded();
                 // Immediately refresh time, slider and lyrics after returning from background
-                if (bgAudio) {
-                    const current = bgAudio.currentTime;
+                const current = bgAudio.currentTime;
                     if (currentTimeEl) currentTimeEl.textContent = formatTime(current);
                     if (typeof updateLyricsDisplay === 'function') updateLyricsDisplay(current);
                     if (bgAudio.duration > 0 && progressSlider) {
@@ -10823,7 +10839,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         progressSlider.value = pct;
                         progressSlider.style.setProperty('--value', `${pct}%`);
                     }
-                }
             }
         }
     }
@@ -10845,6 +10860,43 @@ document.addEventListener('DOMContentLoaded', () => {
             updateAppPowerState();
         }
     };
+
+    // Classic UI Custom Top Bar (Tauri frameless window controls & drag)
+    (function initMoonTitlebar() {
+        const invokeWin = (action) => {
+            try {
+                const win = window.__TAURI__?.window?.getCurrentWindow?.()
+                    || window.__TAURI__?.webviewWindow?.getCurrentWebviewWindow?.();
+                if (win) {
+                    if (action === 'min' && typeof win.minimize === 'function') return win.minimize();
+                    if (action === 'max' && typeof win.toggleMaximize === 'function') return win.toggleMaximize();
+                    if (action === 'close' && typeof win.close === 'function') return win.close();
+                    if (action === 'drag' && typeof win.startDragging === 'function') return win.startDragging();
+                }
+                const tauriInvoke = window.__TAURI_INTERNALS__?.invoke;
+                if (typeof tauriInvoke === 'function') {
+                    const cmdMap = {
+                        min: 'plugin:window|minimize',
+                        max: 'plugin:window|toggle_maximize',
+                        close: 'plugin:window|close',
+                        drag: 'plugin:window|start_dragging',
+                    };
+                    const cmd = cmdMap[action];
+                    if (cmd) return tauriInvoke(cmd, { label: 'main' }).catch(() => {});
+                }
+            } catch (_) {}
+            if (action === 'close') window.close();
+        };
+
+        const titlebar = document.getElementById('moon-titlebar');
+        const btnMin = document.getElementById('moon-btn-minimize');
+        const btnMax = document.getElementById('moon-btn-maximize');
+        const btnClose = document.getElementById('moon-btn-close');
+
+        if (btnMin) btnMin.addEventListener('click', () => invokeWin('min'));
+        if (btnMax) btnMax.addEventListener('click', () => invokeWin('max'));
+        if (btnClose) btnClose.addEventListener('click', () => invokeWin('close'));
+    })();
 
     // Auto trigger library scan
     setTimeout(() => {

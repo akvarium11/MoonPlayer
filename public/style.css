@@ -1397,7 +1397,7 @@ body.is-android .result-play-overlay {
     justify-content: space-between;
     width: 100%;
     height: 40px;
-    padding: 0 14px;
+    padding: 0 6px 0 14px;
     position: absolute;
     top: 0;
     left: 0;
@@ -4778,3 +4778,261 @@ body.mode-moon #riff-root {
 button[data-contrast-applied="1"], [role="button"][data-contrast-applied="1"], .settings-btn[data-contrast-applied="1"] { color: var(--btn-adaptive-fg) !important; }
 button[data-contrast-applied="1"]:hover, [role="button"][data-contrast-applied="1"]:hover, .settings-btn[data-contrast-applied="1"]:hover { color: var(--btn-adaptive-fg) !important; }
 
+
+
+/* ============================================================================
+   CLASSIC UI TOP BAR, LAYOUT, ICON ALIGNMENT & BUTTON POLISH
+   ============================================================================ */
+
+.moon-titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  z-index: 900;
+  background-color: #141414;
+  border-bottom: 1px solid #242424;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 0 14px;
+  user-select: none;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body.mode-riff .moon-titlebar,
+html.mode-riff .moon-titlebar,
+body.mode-riff #settings-modal {
+  display: none !important;
+}
+
+.moon-titlebar .titlebar-drag-hit {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 118px;
+  bottom: 0;
+  z-index: 1;
+}
+
+.moon-titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  pointer-events: none;
+  position: relative;
+  z-index: 2;
+}
+
+.moon-app-title {
+  color: #e5e5e5;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.moon-titlebar-right {
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 3;
+}
+
+.moon-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.moon-win-btn {
+  width: 34px;
+  height: 26px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8e8e8e;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.moon-win-btn svg {
+  pointer-events: none;
+  display: block;
+}
+
+.moon-win-btn:hover {
+  background-color: #222222;
+  color: #e5e5e5;
+}
+
+.moon-win-btn-close:hover {
+  background-color: #3a2323;
+  color: #f3f3f3;
+}
+
+.moon-win-btn .win-glyph-min {
+  width: 9px;
+  height: 1px;
+  background-color: currentColor;
+}
+
+.moon-win-btn .win-glyph-max {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+}
+
+.moon-win-btn .win-glyph-close {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Viewport fit & Dynamic Island clearance in Classic UI */
+body:not(.mode-riff) .dynamic-island-container {
+  top: 44px;
+}
+
+body:not(.mode-riff) .main-container {
+  height: 100vh;
+  max-height: 100vh;
+  padding: 94px 20px 18px 20px;
+}
+
+body:not(.mode-riff) .main-container.tilt-enabled {
+  padding: 96px 40px 24px 40px;
+}
+
+/* Dynamic Island compact single-line title & icon centering */
+body:not(.mode-riff) .mini-track-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body:not(.mode-riff) #play-btn .fa-play {
+  margin-left: 2px;
+}
+
+body:not(.mode-riff) .island-expanded .queue-toggle-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Search dropdown & search input height alignment */
+body:not(.mode-riff) .search-section {
+  align-items: center;
+  gap: 8px;
+}
+
+body:not(.mode-riff) .dropdown-select {
+  height: 38px;
+  min-height: 38px;
+  width: 118px;
+  min-width: 118px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+body:not(.mode-riff) .search-input-wrapper {
+  height: 38px;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+body:not(.mode-riff) .search-input-wrapper input {
+  height: 38px;
+  line-height: 38px;
+}
+
+body:not(.mode-riff) .dropdown-options {
+  padding: 6px;
+}
+
+/* Album / Artist detail header: prevent long titles pushing Expand View offscreen */
+body:not(.mode-riff) .selected-details {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+body:not(.mode-riff) .detail-info {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+body:not(.mode-riff) #detail-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+body:not(.mode-riff) .selected-actions,
+body:not(.mode-riff) #maximize-btn {
+  flex-shrink: 0;
+}
+
+/* Settings Modal buttons, icons & switches */
+body:not(.mode-riff) #moon-settings-ui-moon,
+body:not(.mode-riff) #moon-settings-ui-riff {
+  white-space: nowrap;
+  min-height: 38px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body:not(.mode-riff) #discord-rpc-refresh-btn,
+body:not(.mode-riff) #soundcloud-refresh-btn {
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  flex: 0 0 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+}
+
+body:not(.mode-riff) #soundcloud-disconnect-btn,
+body:not(.mode-riff) #lastfm-api-key-save-btn {
+  height: 32px !important;
+  padding: 0 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+}
+
+body:not(.mode-riff) #settings-modal .folder-delete-btn,
+body:not(.mode-riff) #settings-modal .remove-folder-btn,
+body:not(.mode-riff) #settings-modal .server-folder-item button {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+body:not(.mode-riff) .switch input:checked + .switch-slider {
+  background-color: rgba(255, 255, 255, 0.36);
+  border-color: rgba(255, 255, 255, 0.7);
+}

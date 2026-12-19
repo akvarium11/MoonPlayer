@@ -12,17 +12,52 @@
   // 1. Native audio engine: capture decoded PCM, route to Rust, mute browser
   // -----------------------------------------------------------------------
 
+  const PREF_KEYS = {
+    enabled: 'moon_native_audio_enabled',
+    mode: 'moon_native_audio_mode',
+    device: 'moon_native_audio_device',
+  };
+
+  function loadAudioPrefs() {
+    try {
+      const en = localStorage.getItem(PREF_KEYS.enabled);
+      const mode = localStorage.getItem(PREF_KEYS.mode);
+      const dev = localStorage.getItem(PREF_KEYS.device);
+      return {
+        enabled: en === null ? isTauri : en === 'true',
+        mode: mode === 'exclusive' ? 'exclusive' : 'shared',
+        device: dev ? String(dev) : null,
+      };
+    } catch (_) {
+      return { enabled: isTauri, mode: 'shared', device: null };
+    }
+  }
+
+  function saveAudioPrefs() {
+    try {
+      localStorage.setItem(PREF_KEYS.enabled, NativeAudio.enabled ? 'true' : 'false');
+      localStorage.setItem(PREF_KEYS.mode, NativeAudio.settings.mode === 'exclusive' ? 'exclusive' : 'shared');
+      localStorage.setItem(PREF_KEYS.device, NativeAudio.settings.device || '');
+    } catch (_) {}
+  }
+
+  const savedPrefs = loadAudioPrefs();
+
   const NativeAudio = {
-    enabled: false,
+    enabled: savedPrefs.enabled,
     started: false,
+    tapInstalled: false,
+    installingPromise: null,
+    starting: false,
+    lastError: null,
     ctx: null,
     workletNode: null,
     fallbackNode: null,
     sink: null,
     tap: null,
     settings: {
-      mode: 'shared',
-      device: null,
+      mode: savedPrefs.mode,
+      device: savedPrefs.device,
       eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       preamp_db: 0,
       eq_enabled: false,
@@ -32,39 +67,43 @@
     pending: 0,
     maxPending: 12,
     pendingChunks: [],
+    appliedRate: 0,
+    appliedChannels: 0,
   };
 
   // Batch ~4096 frames (~85 ms at 48 kHz) before crossing the IPC boundary.
-  // Posting one message per 128-frame render quantum would create ~375 IPC
-  // calls per second and starve the UI thread.
+  // Preallocated buffer avoids per-quantum allocations and the raw binary IPC
+  // path avoids JSON number-array serialization on the UI thread.
   const WORKLET_SOURCE = `
     class MoonPcmTap extends AudioWorkletProcessor {
       constructor() {
         super();
         this.target = 4096;
         this.frames = 0;
-        this.chunks = [];
+        this.channels = 0;
+        this.buffer = null;
       }
       process(inputs) {
         const input = inputs[0];
-        if (input && input.length) {
-          const ch = input.length;
-          const len = input[0].length;
-          const interleaved = new Float32Array(len * ch);
-          for (let i = 0; i < len; i++) {
-            for (let c = 0; c < ch; c++) interleaved[i * ch + c] = input[c][i];
-          }
-          this.chunks.push(interleaved);
-          this.frames += len;
-          if (this.frames >= this.target) {
-            const total = this.frames * ch;
-            const merged = new Float32Array(total);
-            let off = 0;
-            for (const part of this.chunks) { merged.set(part, off); off += part.length; }
-            this.port.postMessage({ pcm: merged, channels: ch }, [merged.buffer]);
-            this.chunks = [];
-            this.frames = 0;
-          }
+        if (!input || !input.length) return true;
+        const ch = input.length;
+        const len = input[0].length;
+        if (!this.buffer || this.channels !== ch) {
+          this.channels = ch;
+          this.frames = 0;
+          this.buffer = new Float32Array((this.target + 256) * ch);
+        }
+        const base = this.frames * ch;
+        for (let c = 0; c < ch; c++) {
+          const src = input[c];
+          for (let i = 0; i < len; i++) this.buffer[base + i * ch + c] = src[i];
+        }
+        this.frames += len;
+        if (this.frames >= this.target) {
+          const out = this.buffer.slice(0, this.target * ch);
+          this.port.postMessage({ pcm: out, channels: ch }, [out.buffer]);
+          this.buffer = new Float32Array((this.target + 256) * ch);
+          this.frames = 0;
         }
         return true;
       }
@@ -98,9 +137,14 @@
       const [d, r, c] = NativeAudio.pendingChunks.shift();
       NativeAudio.pending++;
       const u8 = new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
-      // Fast byte buffer IPC path (audio_push_raw) with fallback to pcm float array (audio_push)
-      invoke('audio_push_raw', { data: Array.from(u8), sample_rate: r, channels: c })
-        .catch(() => invoke('audio_push', { pcm: Array.from(d), sample_rate: r, channels: c }))
+      // Raw binary IPC body: no Array.from / JSON serialization per chunk.
+      invoke('audio_push_raw', u8, {
+        headers: {
+          'x-audio-rate': String(r),
+          'x-audio-channels': String(c)
+        }
+      })
+        .catch(() => invoke('audio_push', { pcm: Array.from(d), sampleRate: r, channels: c }))
         .catch((e) => console.warn('[NativeAudio] push failed:', e))
         .finally(() => { NativeAudio.pending--; });
     }
@@ -113,14 +157,49 @@
 
   /** Install into the Web Audio graph script.js already owns. A media element
       can only be captured by one AudioContext, so we must reuse it. */
-  async function install(ctx, source, analyser, destination) {
-    if (!isTauri || NativeAudio.started) return false;
-    NativeAudio.ctx = ctx;
+  function isAudioActivelyPlaying() {
+    const audioEl = document.getElementById('bg-audio');
+    return !!(audioEl && !audioEl.paused && !audioEl.ended && audioEl.currentSrc);
+  }
+
+  async function setSilentSink(silent) {
+    const ctx = NativeAudio.ctx;
+    if (!ctx || typeof ctx.setSinkId !== 'function') return;
     try {
-      // Mute browser output: reconnect analyser through a zero-gain node.
+      const isNone = !!(ctx.sinkId && typeof ctx.sinkId === 'object' && ctx.sinkId.type === 'none');
+      if (silent && !isNone) {
+        await ctx.setSinkId({ type: 'none' });
+      } else if (!silent && isNone) {
+        await ctx.setSinkId('');
+      }
+    } catch (e) {
+      console.warn('[NativeAudio] setSilentSink failed:', e);
+    }
+  }
+
+  async function install(ctx, source, analyser, destination) {
+    if (!isTauri || !ctx || !source || !analyser || !destination) return false;
+    if (NativeAudio.installingPromise && NativeAudio.ctx === ctx) {
+      return NativeAudio.installingPromise;
+    }
+    if (NativeAudio.tapInstalled && NativeAudio.ctx === ctx) {
+      if (NativeAudio.enabled) await setSilentSink(true);
+      if (NativeAudio.enabled && !NativeAudio.started && (NativeAudio.settings.mode !== 'exclusive' || isAudioActivelyPlaying())) {
+        return restartEngine();
+      }
+      renderAudioStatus();
+      return NativeAudio.started;
+    }
+    const runInstall = async () => {
+    NativeAudio.ctx = ctx;
+    if (NativeAudio.enabled) {
+      await setSilentSink(true);
+    }
+    try {
+      // Mute browser output only when native engine is active.
       try { analyser.disconnect(destination); } catch (e) {}
       const sink = ctx.createGain();
-      sink.gain.value = 0;
+      sink.gain.value = (NativeAudio.enabled && NativeAudio.started) ? 0 : 1;
       analyser.connect(sink);
       sink.connect(destination);
       NativeAudio.sink = sink;
@@ -134,14 +213,14 @@
         const node = new AudioWorkletNode(ctx, 'moon-pcm-tap', {
           numberOfInputs: 1, numberOfOutputs: 1,
           channelCount: Math.min(maxCh, 8),
-          channelCountMode: 'explicit',
-          channelInterpretation: 'discrete',
+          channelCountMode: 'max',
+          channelInterpretation: 'speakers',
         });
         node.port.onmessage = (e) => {
           const d = e.data;
           const pcm = (d && d.pcm) ? d.pcm : d;
           const ch = (d && d.channels) ? d.channels : 2;
-          pushPcm(pcm, NativeAudio.currentTrackRate || ctx.sampleRate, ch);
+          pushPcm(pcm, ctx.sampleRate, ch);
         };
         source.connect(node); // tap raw decoded PCM, pre-EQ/analyser
         node.connect(sink);   // silent output keeps the processor alive
@@ -153,28 +232,103 @@
           const r = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : l;
           const inter = new Float32Array(l.length * 2);
           for (let i = 0; i < l.length; i++) { inter[i * 2] = l[i]; inter[i * 2 + 1] = r[i]; }
-          pushPcm(inter, NativeAudio.currentTrackRate || ctx.sampleRate, 2);
+          pushPcm(inter, ctx.sampleRate, 2);
         };
         source.connect(node);
         node.connect(sink);
         NativeAudio.fallbackNode = node;
       }
 
-      const initialRate = NativeAudio.currentTrackRate || ctx.sampleRate;
-      const initialCh = NativeAudio.currentTrackChannels || 2;
-      await invoke('audio_start', {
-        settings: toSettings(), sample_rate: initialRate, channels: initialCh,
-      });
-      NativeAudio.started = true;
-      NativeAudio.enabled = true;
-      NativeAudio.status = await invoke('audio_status');
+      NativeAudio.tapInstalled = true;
+      if (NativeAudio.enabled && !NativeAudio.started && (NativeAudio.settings.mode !== 'exclusive' || isAudioActivelyPlaying())) {
+        return restartEngine();
+      }
+      syncAudioCards();
       renderAudioStatus();
       return true;
     } catch (e) {
       console.error('[NativeAudio] install failed, staying on browser audio:', e);
+      NativeAudio.lastError = e && e.message ? e.message : String(e);
+      await setSilentSink(false);
       if (NativeAudio.sink) NativeAudio.sink.gain.value = 1;
+      renderAudioStatus();
       return false;
     }
+    };
+    NativeAudio.installingPromise = runInstall().finally(() => { NativeAudio.installingPromise = null; });
+    return NativeAudio.installingPromise;
+  }
+
+  async function ensureTapFromPlayer() {
+    if (!isTauri || NativeAudio.tapInstalled) return;
+    const mp = window.MoonPlayer;
+    if (!mp) return;
+    try {
+      let ctx = typeof mp.getAudioContext === 'function' ? mp.getAudioContext() : null;
+      if (!ctx && typeof mp.initAudioContext === 'function') {
+        ctx = mp.initAudioContext();
+      }
+      const source = typeof mp.getSourceNode === 'function' ? mp.getSourceNode() : null;
+      const analyser = typeof mp.getAnalyser === 'function' ? mp.getAnalyser() : null;
+      if (ctx && source && analyser && ctx.destination) {
+        await install(ctx, source, analyser, ctx.destination);
+      }
+    } catch (_) {}
+  }
+
+  async function restartEngine() {
+    if (!isTauri || !NativeAudio.enabled) {
+      if (isTauri && NativeAudio.started) await invoke('audio_stop').catch(() => {});
+      NativeAudio.started = false;
+      NativeAudio.starting = false;
+      await setSilentSink(false);
+      if (NativeAudio.sink) NativeAudio.sink.gain.value = 1;
+      syncAudioCards();
+      renderAudioStatus();
+      return false;
+    }
+    if (NativeAudio.settings.mode === 'exclusive' && !isAudioActivelyPlaying()) {
+      if (NativeAudio.started) await invoke('audio_stop').catch(() => {});
+      NativeAudio.started = false;
+      NativeAudio.starting = false;
+      await setSilentSink(true);
+      if (NativeAudio.sink) NativeAudio.sink.gain.value = 1;
+      syncAudioCards();
+      renderAudioStatus();
+      return false;
+    }
+    if (NativeAudio.starting) return NativeAudio.started;
+    NativeAudio.starting = true;
+    NativeAudio.lastError = null;
+    try {
+      await ensureTapFromPlayer();
+      await setSilentSink(true);
+      if (NativeAudio.ctx && NativeAudio.ctx.state === 'suspended') {
+        await NativeAudio.ctx.resume().catch(() => {});
+      }
+      const rate = NativeAudio.currentTrackRate || (NativeAudio.ctx && NativeAudio.ctx.sampleRate) || 48000;
+      const ch = NativeAudio.currentTrackChannels || 2;
+      NativeAudio.status = await invoke('audio_start', {
+        settings: toSettings(), sampleRate: rate, channels: ch,
+      });
+      NativeAudio.started = !!(NativeAudio.status && NativeAudio.status.running);
+      if (NativeAudio.started) {
+        NativeAudio.appliedRate = NativeAudio.status.sample_rate || rate;
+        NativeAudio.appliedChannels = NativeAudio.status.channels || ch;
+      }
+      if (NativeAudio.sink) NativeAudio.sink.gain.value = NativeAudio.started ? 0 : 1;
+    } catch (e) {
+      console.error('[NativeAudio] audio_start failed:', e);
+      NativeAudio.started = false;
+      NativeAudio.lastError = e && e.message ? e.message : String(e);
+      await setSilentSink(false);
+      if (NativeAudio.sink) NativeAudio.sink.gain.value = 1;
+    } finally {
+      NativeAudio.starting = false;
+      syncAudioCards();
+      renderAudioStatus();
+    }
+    return NativeAudio.started;
   }
 
   async function onTrackChange(song) {
@@ -201,8 +355,19 @@
       NativeAudio.currentTrackRate = rate;
       NativeAudio.currentTrackChannels = ch;
       if (NativeAudio.started) {
-        await invoke('audio_reconfigure', { sample_rate: rate, channels: ch }).catch(() => {});
-        NativeAudio.status = await invoke('audio_status').catch(() => null);
+        // Only touch the output stream when the source format actually changed.
+        // Same-format track changes already flushed via moonplayer:trackchange,
+        // so calling reconfigure again would restart the device for no reason.
+        const changed = rate !== NativeAudio.appliedRate || ch !== NativeAudio.appliedChannels;
+        if (changed) {
+          NativeAudio.status = await invoke('audio_reconfigure', { sampleRate: rate, channels: ch }).catch(() => null);
+          if (NativeAudio.status) {
+            NativeAudio.appliedRate = NativeAudio.status.sample_rate || rate;
+            NativeAudio.appliedChannels = NativeAudio.status.channels || ch;
+          }
+        } else {
+          NativeAudio.status = await invoke('audio_status').catch(() => null);
+        }
         renderAudioStatus();
       }
     } catch (e) {
@@ -211,27 +376,36 @@
   }
 
   async function startEngine() {
-    // script.js creates the graph on initAudioContext(); force it now.
-    if (!isTauri || NativeAudio.started) return false;
-    try {
-      if (window.MoonPlayer && typeof window.MoonPlayer.initAudioContext === 'function') {
-        window.MoonPlayer.initAudioContext();
-      }
-    } catch (e) {}
-    return NativeAudio.started;
+    if (!isTauri) return false;
+    NativeAudio.enabled = true;
+    saveAudioPrefs();
+    return restartEngine();
   }
 
   async function applySettings(restart) {
-    if (!isTauri) return;
+    saveAudioPrefs();
+    if (!isTauri) {
+      syncAudioCards();
+      renderAudioStatus();
+      return;
+    }
+    if (!NativeAudio.enabled) {
+      await restartEngine();
+      return;
+    }
     try {
       if (restart || !NativeAudio.started) {
-        await startEngine();
+        await restartEngine();
       } else {
         await invoke('audio_settings', { settings: toSettings() });
+        NativeAudio.status = await invoke('audio_status');
+        renderAudioStatus();
       }
-      NativeAudio.status = await invoke('audio_status');
+    } catch (e) {
+      console.warn('[NativeAudio] settings failed:', e);
+      NativeAudio.lastError = e && e.message ? e.message : String(e);
       renderAudioStatus();
-    } catch (e) { console.warn('[NativeAudio] settings failed:', e); }
+    }
   }
 
   async function flush() {
@@ -364,9 +538,10 @@
     if (settle) contrastStats.settles++;
     try {
     const scope = root || document;
-    const els = scope.querySelectorAll('button, [role="button"], .btn-outline-pill, .btn-icon-pill, .btn-pill-primary, .settings-btn, .preset-chip, .riff-eq-chip, .audio-tab, .chip-btn, .format-chip, .quality-chip, .sleep-timer-options .btn-outline-pill');
+    const els = scope.querySelectorAll('button, [role="button"], .btn-outline-pill, .btn-icon-pill, .btn-pill-primary, .settings-btn, .preset-chip, .chip-btn, .format-chip, .quality-chip, .sleep-timer-options .btn-outline-pill');
     els.forEach((el) => {
       if (el.dataset.contrastSkip === '1') return;
+      if (el.classList.contains('riff-eq-chip') || el.classList.contains('settings-nav-btn') || el.classList.contains('audio-tab') || el.classList.contains('nav-item') || el.classList.contains('riff-win-btn') || el.classList.contains('moon-win-btn')) return;
       const cs = getComputedStyle(el);
       // visibility:hidden elements still have a full computed style; they are
       // common in closed modals and must be inverted before they are shown.
@@ -450,87 +625,178 @@
   }
 
   // -----------------------------------------------------------------------
-  // 5. Audio engine UI (settings panel)
+  // 5. Audio engine UI (Classic + Riff settings panels)
   // -----------------------------------------------------------------------
-  function buildAudioUI() {
-    if (!isTauri) return;
-    const settingsModal = document.getElementById('settings-modal');
-    let host = settingsModal ? settingsModal.querySelector('.modal-body') : null;
-    if (!host) {
-      host = document.querySelector('.settings-body, .audio-settings-body, .modal-body');
+  let cachedAudioDevices = null;
+
+  function syncAudioCards() {
+    const cards = document.querySelectorAll('[data-native-audio-card="1"]');
+    cards.forEach((card) => {
+      const toggle = card.querySelector('[data-native-audio-toggle]');
+      const sel = card.querySelector('[data-native-audio-device]');
+      const bShared = card.querySelector('[data-native-audio-mode="shared"]');
+      const bExcl = card.querySelector('[data-native-audio-mode="exclusive"]');
+      const isRiff = card.dataset.riffStyle === '1';
+
+      if (toggle) toggle.checked = !!NativeAudio.enabled;
+      if (sel) sel.value = NativeAudio.settings.device || '';
+      if (bShared && bExcl) {
+        const isShared = NativeAudio.settings.mode === 'shared';
+        const isExcl = NativeAudio.settings.mode === 'exclusive';
+        bShared.dataset.active = isShared ? '1' : '0';
+        bExcl.dataset.active = isExcl ? '1' : '0';
+        if (isRiff) {
+          bShared.classList.toggle('active', isShared);
+          bExcl.classList.toggle('active', isExcl);
+        } else {
+          bShared.style.outline = isShared ? '2px solid var(--accent, #fff)' : 'none';
+          bExcl.style.outline = isExcl ? '2px solid var(--accent, #fff)' : 'none';
+        }
+      }
+    });
+  }
+
+  function populateDeviceSelect(sel, devices) {
+    if (!sel || !Array.isArray(devices)) return;
+    const currentVal = NativeAudio.settings.device || '';
+    while (sel.options.length > 1) sel.remove(1);
+    let foundSaved = !currentVal;
+    devices.forEach((d) => {
+      const o = document.createElement('option');
+      o.value = d.name;
+      o.textContent = `${d.name}${d.is_default ? ' (default)' : ''} — ${Math.max(...d.sample_rates) / 1000} kHz · ${Math.max(...d.bit_depths)}-bit${d.exclusive_capable ? ' · exclusive' : ''}`;
+      if (currentVal && d.name === currentVal) foundSaved = true;
+      sel.appendChild(o);
+    });
+    if (currentVal && !foundSaved) {
+      const savedOpt = document.createElement('option');
+      savedOpt.value = currentVal;
+      savedOpt.textContent = `${currentVal} (saved)`;
+      sel.appendChild(savedOpt);
     }
-    if (!host || document.getElementById('moon-native-audio-card')) return;
+    sel.value = currentVal;
+  }
+
+  function mountNativeAudioCard(host, cardId, isRiffStyle) {
+    if (!host || document.getElementById(cardId)) return;
 
     const card = document.createElement('div');
-    card.id = 'moon-native-audio-card';
+    card.id = cardId;
+    card.dataset.nativeAudioCard = '1';
+    card.dataset.riffStyle = isRiffStyle ? '1' : '0';
     card.className = 'setting-item';
-    card.style.cssText = 'display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--md-sys-color-surface-container-high, rgba(255,255,255,0.05));border:1px solid var(--card-border, rgba(255,255,255,0.08));margin-bottom:12px;';
+
+    if (isRiffStyle) {
+      card.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:12px 14px;border-radius:6px;background:#171717;border:1px solid #262626;margin-bottom:8px;text-align:left;width:100%;min-width:0;box-sizing:border-box;';
+    } else {
+      card.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px;border-radius:16px;background:var(--md-sys-color-surface-container-high, rgba(255,255,255,0.05));border:1px solid var(--card-border, rgba(255,255,255,0.08));margin-bottom:12px;text-align:left;width:100%;min-width:0;box-sizing:border-box;';
+    }
+
+    const switchMarkup = isRiffStyle
+      ? `<label class="m3-switch"><input type="checkbox" id="${cardId}-toggle" data-native-audio-toggle="1" ${NativeAudio.enabled ? 'checked' : ''}><span class="m3-switch-slider"></span></label>`
+      : `<label class="switch" style="transform:scale(0.85);margin:0;"><input type="checkbox" id="${cardId}-toggle" data-native-audio-toggle="1" ${NativeAudio.enabled ? 'checked' : ''}><span class="switch-slider"></span></label>`;
+
+    const selectStyle = isRiffStyle
+      ? 'flex:1 1 180px;min-width:0;max-width:100%;height:32px;background:#222222;color:#e2e2e2;border:1px solid #343434;border-radius:6px;padding:0 10px;font:inherit;font-size:12.5px;outline:none;overflow:hidden;text-overflow:ellipsis;'
+      : 'flex:1 1 180px;min-width:0;max-width:100%;background:var(--md-sys-color-surface-container-highest, rgba(255,255,255,0.08));color:inherit;border:1px solid var(--card-border, rgba(255,255,255,0.12));border-radius:10px;padding:8px 10px;font:inherit;font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;';
+
+    const selectId = isRiffStyle ? 'riff-audio-device' : 'moon-audio-device';
+    const sharedId = isRiffStyle ? 'riff-audio-mode-shared' : 'moon-audio-mode-shared';
+    const exclId = isRiffStyle ? 'riff-audio-mode-exclusive' : 'moon-audio-mode-exclusive';
+    const statusId = isRiffStyle ? 'riff-audio-status' : 'moon-audio-status';
+
+    const modeBtnClass = isRiffStyle ? 'btn-outline-pill' : 'moon-audio-mode-btn';
+    const modeBtnStyle = isRiffStyle
+      ? 'height:30px;padding:0 12px;font-size:12px;'
+      : 'height:30px;padding:0 12px;font-size:12px;border-radius:8px;background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.14);cursor:pointer;';
+
     card.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div>
-          <div style="font-weight:700;font-size:0.92rem;">Native Hi-Fi Audio Engine</div>
-          <div style="font-size:0.74rem;opacity:0.7;margin-top:2px;">Low-level Rust output · 64-bit DSP · WASAPI exclusive USB DAC</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;">
+        <div style="text-align:left;">
+          <div style="font-weight:${isRiffStyle ? '500' : '700'};font-size:${isRiffStyle ? '13.5px' : '0.92rem'};color:${isRiffStyle ? '#e5e5e5' : 'inherit'};">Native Hi-Fi Audio Engine</div>
+          <div style="font-size:${isRiffStyle ? '12px' : '0.74rem'};color:${isRiffStyle ? '#8e8e8e' : 'inherit'};opacity:${isRiffStyle ? '1' : '0.7'};margin-top:2px;">Low-level Rust output · 64-bit DSP · WASAPI exclusive USB DAC</div>
         </div>
-        <label class="switch" style="transform:scale(0.85);margin:0;">
-          <input type="checkbox" id="moon-native-engine-toggle" checked>
-          <span class="switch-slider"></span>
-        </label>
+        ${switchMarkup}
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <label style="font-size:0.76rem;opacity:0.8;min-width:64px;">Output</label>
-        <select id="moon-audio-device" style="flex:1 1 180px;min-width:0;background:var(--md-sys-color-surface-container-highest, rgba(255,255,255,0.08));color:inherit;border:1px solid var(--card-border, rgba(255,255,255,0.12));border-radius:10px;padding:8px 10px;font:inherit;font-size:0.8rem;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;">
+        <label style="font-size:${isRiffStyle ? '12px' : '0.76rem'};color:${isRiffStyle ? '#8e8e8e' : 'inherit'};opacity:${isRiffStyle ? '1' : '0.8'};min-width:56px;text-align:left;">Output</label>
+        <select id="${selectId}" data-native-audio-device="1" style="${selectStyle}">
           <option value="">System default</option>
         </select>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <label style="font-size:0.76rem;opacity:0.8;min-width:64px;">Mode</label>
-        <button type="button" id="moon-audio-mode-shared" class="btn-outline-pill" style="height:32px;padding:4px 14px;font-size:0.76rem;">Shared</button>
-        <button type="button" id="moon-audio-mode-exclusive" class="btn-outline-pill" style="height:32px;padding:4px 14px;font-size:0.76rem;">Exclusive USB (bit-perfect)</button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;">
+        <label style="font-size:${isRiffStyle ? '12px' : '0.76rem'};color:${isRiffStyle ? '#8e8e8e' : 'inherit'};opacity:${isRiffStyle ? '1' : '0.8'};min-width:56px;text-align:left;">Mode</label>
+        <button type="button" id="${sharedId}" data-native-audio-mode="shared" class="${modeBtnClass}" style="${modeBtnStyle}">Shared</button>
+        <button type="button" id="${exclId}" data-native-audio-mode="exclusive" class="${modeBtnClass}" style="${modeBtnStyle}">Exclusive USB (bit-perfect)</button>
       </div>
-      <div id="moon-audio-status" style="font-size:0.72rem;line-height:1.5;opacity:0.8;font-variant-numeric:tabular-nums;white-space:pre-wrap;">Starting native engine…</div>
+      <div id="${statusId}" data-native-audio-status="1" style="font-size:${isRiffStyle ? '11.5px' : '0.72rem'};line-height:1.5;color:${isRiffStyle ? '#8e8e8e' : 'inherit'};opacity:${isRiffStyle ? '1' : '0.8'};font-variant-numeric:tabular-nums;white-space:pre-wrap;text-align:left;">${isTauri ? 'Starting native engine…' : 'Browser audio (Exclusive USB requires the desktop app).'}</div>
     `;
-    host.insertBefore(card, host.firstChild);
 
-    const toggle = card.querySelector('#moon-native-engine-toggle');
-    const sel = card.querySelector('#moon-audio-device');
-    const bShared = card.querySelector('#moon-audio-mode-shared');
-    const bExcl = card.querySelector('#moon-audio-mode-exclusive');
+    if (isRiffStyle) {
+      const titleEl = host.querySelector('.settings-section-title');
+      if (titleEl && titleEl.nextSibling) {
+        host.insertBefore(card, titleEl.nextSibling);
+      } else {
+        host.insertBefore(card, host.firstChild);
+      }
+    } else {
+      host.insertBefore(card, host.firstChild);
+    }
+
+    const toggle = card.querySelector('[data-native-audio-toggle]');
+    const sel = card.querySelector('[data-native-audio-device]');
+    const bShared = card.querySelector('[data-native-audio-mode="shared"]');
+    const bExcl = card.querySelector('[data-native-audio-mode="exclusive"]');
 
     const setMode = async (mode) => {
       NativeAudio.settings.mode = mode;
-      bShared.style.outline = mode === 'shared' ? '2px solid var(--accent, #fff)' : 'none';
-      bExcl.style.outline = mode === 'exclusive' ? '2px solid var(--accent, #fff)' : 'none';
-      bShared.dataset.active = mode === 'shared' ? '1' : '0';
-      bExcl.dataset.active = mode === 'exclusive' ? '1' : '0';
-      await applySettings(true);
+      saveAudioPrefs();
+      syncAudioCards();
+      if (isTauri && NativeAudio.enabled) await applySettings(true);
     };
     bShared.addEventListener('click', () => setMode('shared'));
     bExcl.addEventListener('click', () => setMode('exclusive'));
     sel.addEventListener('change', async () => {
       NativeAudio.settings.device = sel.value || null;
-      await applySettings(true);
+      saveAudioPrefs();
+      syncAudioCards();
+      if (isTauri && NativeAudio.enabled) await applySettings(true);
     });
     toggle.addEventListener('change', async () => {
-      if (toggle.checked) { await startEngine(); }
-      else {
-        await invoke('audio_stop').catch(() => {});
-        NativeAudio.started = false;
-        NativeAudio.enabled = false;
-        if (NativeAudio.sink) NativeAudio.sink.gain.value = 1; // browser fallback
-        renderAudioStatus();
-      }
+      NativeAudio.enabled = !!toggle.checked;
+      saveAudioPrefs();
+      syncAudioCards();
+      await restartEngine();
     });
 
-    invoke('audio_devices').then((devices) => {
-      devices.forEach((d) => {
-        const o = document.createElement('option');
-        o.value = d.name;
-        o.textContent = `${d.name}${d.is_default ? ' (default)' : ''} — ${Math.max(...d.sample_rates) / 1000} kHz · ${Math.max(...d.bit_depths)}-bit${d.exclusive_capable ? ' · exclusive' : ''}`;
-        sel.appendChild(o);
-      });
-      const def = devices.find((d) => d.is_default) || devices[0];
-      if (def) updateTvkOutputName(NativeAudio.status?.device || def.name);
-    }).catch(() => {});
+    if (cachedAudioDevices) {
+      populateDeviceSelect(sel, cachedAudioDevices);
+    } else if (isTauri) {
+      invoke('audio_devices').then((devices) => {
+        cachedAudioDevices = devices;
+        document.querySelectorAll('[data-native-audio-device]').forEach((s) => populateDeviceSelect(s, devices));
+        const def = devices.find((d) => d.is_default) || devices[0];
+        if (def) updateTvkOutputName(NativeAudio.status?.device || def.name);
+      }).catch(() => {});
+    }
+
+    syncAudioCards();
+  }
+
+  function buildAudioUI() {
+    // 1. Classic UI settings modal
+    const settingsModal = document.getElementById('settings-modal');
+    const classicHost = (settingsModal ? settingsModal.querySelector('.modal-body') : null)
+      || document.querySelector('.settings-body, .audio-settings-body, .modal-body');
+    if (classicHost) {
+      mountNativeAudioCard(classicHost, 'moon-native-audio-card', false);
+    }
+
+    // 2. Riff UI Audio settings section
+    const riffAudioSection = document.querySelector('#view-settings .settings-section[data-cat="audio"]');
+    if (riffAudioSection) {
+      mountNativeAudioCard(riffAudioSection, 'riff-native-audio-card', true);
+    }
   }
 
   function updateTvkOutputName(name) {
@@ -543,25 +809,39 @@
   }
 
   function renderAudioStatus() {
-    const el = document.getElementById('moon-audio-status');
     const s = NativeAudio.status;
     if (NativeAudio.started && s && s.running && s.device) {
       updateTvkOutputName(s.device);
     }
-    if (!el) return;
+    const statusEls = document.querySelectorAll('[data-native-audio-status]');
+    if (!statusEls.length) return;
+    let text = '';
     if (!NativeAudio.started || !s || !s.running) {
-      el.textContent = isTauri ? 'Native engine off — browser audio output.' : 'Browser audio (native engine needs the desktop app).';
-      return;
+      if (!isTauri) {
+        text = 'Browser audio (Exclusive USB requires the desktop app).';
+      } else if (NativeAudio.starting) {
+        text = 'Starting native engine…';
+      } else if (NativeAudio.lastError) {
+        text = `Native engine error — ${NativeAudio.lastError}`;
+      } else if (!NativeAudio.enabled) {
+        text = 'Native engine off — browser audio output.';
+      } else if (NativeAudio.settings.mode === 'exclusive') {
+        text = 'Exclusive USB ready — will acquire DAC when playback starts.';
+      } else {
+        text = 'Native engine stopped — browser audio output.';
+      }
+    } else {
+      const isBitPerfect = s.exclusive && (!s.eq_enabled);
+      const modeLabel = s.exclusive
+        ? (isBitPerfect ? 'EXCLUSIVE [Bit-Perfect] · Direct Hardware DAC' : 'EXCLUSIVE · OS mixer bypassed')
+        : 'Shared mode';
+      const dspLabel = s.eq_enabled ? ' · 10-band EQ active' : (s.exclusive ? ' · Pure bit-perfect pass-through' : '');
+      const trackInfo = NativeAudio.currentSong && NativeAudio.currentSong.sampleRate
+        ? `Track: ${(NativeAudio.currentSong.sampleRate / 1000).toFixed(1)} kHz / ${NativeAudio.currentSong.bitDepth || 16}-bit · `
+        : '';
+      text = `● ${s.backend} · ${s.device}\n${trackInfo}DAC: ${(s.sample_rate / 1000).toFixed(1)} kHz · ${s.bit_depth}-bit · ${s.channels}ch · ${s.sample_format}\n${modeLabel}${dspLabel}\nBuffer ${(s.latency_ms || 0).toFixed(0)} ms · underruns ${s.underruns}${s.message ? '\n' + s.message : ''}`;
     }
-    const isBitPerfect = s.exclusive && (!s.eq_enabled);
-    const modeLabel = s.exclusive
-      ? (isBitPerfect ? 'EXCLUSIVE [Bit-Perfect] · Direct Hardware DAC' : 'EXCLUSIVE · OS mixer bypassed')
-      : 'Shared mode';
-    const dspLabel = s.eq_enabled ? ' · 10-band EQ active' : (s.exclusive ? ' · Pure bit-perfect pass-through' : '');
-    const trackInfo = NativeAudio.currentSong && NativeAudio.currentSong.sampleRate
-      ? `Track: ${(NativeAudio.currentSong.sampleRate / 1000).toFixed(1)} kHz / ${NativeAudio.currentSong.bitDepth || 16}-bit · `
-      : '';
-    el.textContent = `● ${s.backend} · ${s.device}\n${trackInfo}DAC: ${(s.sample_rate / 1000).toFixed(1)} kHz · ${s.bit_depth}-bit · ${s.channels}ch · ${s.sample_format}\n${modeLabel}${dspLabel}\nBuffer ${(s.latency_ms || 0).toFixed(0)} ms · underruns ${s.underruns}${s.message ? '\n' + s.message : ''}`;
+    statusEls.forEach((node) => { node.textContent = text; });
   }
 
   // -----------------------------------------------------------------------
@@ -573,6 +853,23 @@
     refreshAllFaders();
     refreshContrast();
     buildAudioUI();
+    renderAudioStatus();
+
+    if (isTauri) {
+      invoke('audio_devices').then((devices) => {
+        cachedAudioDevices = devices;
+        document.querySelectorAll('[data-native-audio-device]').forEach((s) => populateDeviceSelect(s, devices));
+        const def = devices.find((d) => d.is_default) || devices[0];
+        if (def) updateTvkOutputName(NativeAudio.status?.device || def.name);
+        syncAudioCards();
+      }).catch(() => {});
+
+      if (NativeAudio.enabled && NativeAudio.settings.mode !== 'exclusive') {
+        restartEngine();
+      } else {
+        renderAudioStatus();
+      }
+    }
 
     // React to dynamic UI (riff re-renders EQ, modals, theme changes).
     let moTimer = 0;
@@ -582,6 +879,7 @@
         refreshAllFaders();
         refreshContrast();
         portalOverlays();
+        buildAudioUI();
       }, 120);
     });
     // Only class changes + added nodes are observed. Watching `style` would
@@ -595,7 +893,7 @@
       }
     }, true);
     document.addEventListener('change', (e) => {
-      if (e.target && e.target.id === 'moon-audio-device') return;
+      if (e.target && (e.target.id === 'moon-audio-device' || e.target.dataset?.nativeAudioDevice === '1' || e.target.dataset?.nativeAudioToggle === '1')) return;
       if (window.MoonPlayer && isTauri) {
         // EQ/preamp/toggle changed in classic UI -> sync native DSP.
         applySettings(false);
@@ -629,10 +927,11 @@
     [150, 700, 1500].forEach((ms) => setTimeout(() => refreshContrast(), ms));
     setInterval(() => refreshContrast(), 1200);
 
-    // Start on first user gesture (AudioContext autoplay policy).
+    // Resume AudioContext on first user gesture (autoplay policy) without prematurely locking Exclusive DAC.
     const kick = async () => {
-      if (!NativeAudio.started && isTauri) await startEngine();
-      if (NativeAudio.ctx && NativeAudio.ctx.state === 'suspended') await NativeAudio.ctx.resume().catch(() => {});
+      if (NativeAudio.ctx && NativeAudio.ctx.state === 'suspended') {
+        await NativeAudio.ctx.resume().catch(() => {});
+      }
     };
     document.addEventListener('pointerdown', kick, { once: false });
     document.addEventListener('keydown', kick, { once: false });
@@ -645,6 +944,37 @@
     });
     const audioEl = document.getElementById('bg-audio');
     if (audioEl) {
+      let exclusiveReleaseTimer = null;
+      const onPlayOrPlaying = () => {
+        if (exclusiveReleaseTimer) {
+          clearTimeout(exclusiveReleaseTimer);
+          exclusiveReleaseTimer = null;
+        }
+        if (NativeAudio.ctx && NativeAudio.ctx.state === 'suspended') {
+          NativeAudio.ctx.resume().catch(() => {});
+        }
+        if (isTauri && NativeAudio.enabled && !NativeAudio.started) {
+          restartEngine();
+        }
+      };
+      const onPauseOrEnded = () => {
+        if (!isTauri || NativeAudio.settings.mode !== 'exclusive' || !NativeAudio.started) return;
+        if (exclusiveReleaseTimer) clearTimeout(exclusiveReleaseTimer);
+        exclusiveReleaseTimer = setTimeout(async () => {
+          exclusiveReleaseTimer = null;
+          if (!isAudioActivelyPlaying() && NativeAudio.started) {
+            await invoke('audio_stop').catch(() => {});
+            NativeAudio.started = false;
+            if (NativeAudio.sink) NativeAudio.sink.gain.value = 1;
+            syncAudioCards();
+            renderAudioStatus();
+          }
+        }, 600);
+      };
+      audioEl.addEventListener('play', onPlayOrPlaying);
+      audioEl.addEventListener('playing', onPlayOrPlaying);
+      audioEl.addEventListener('pause', onPauseOrEnded);
+      audioEl.addEventListener('ended', onPauseOrEnded);
       audioEl.addEventListener('seeked', flush);
       audioEl.addEventListener('seeking', flush);
       audioEl.addEventListener('emptied', flush);
@@ -660,6 +990,12 @@
         if (isTauri) invoke('audio_volume', { volume: NativeAudio.settings.volume }).catch(() => {});
       });
     }
+    const stopPendingOnUnload = () => {
+      NativeAudio.started = false;
+      NativeAudio.pendingChunks.length = 0;
+    };
+    window.addEventListener('beforeunload', stopPendingOnUnload);
+    window.addEventListener('pagehide', stopPendingOnUnload);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

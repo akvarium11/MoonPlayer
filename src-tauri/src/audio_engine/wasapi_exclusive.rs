@@ -6,11 +6,12 @@
 // is event-driven and pulls PCM from the shared 64-bit DSP state.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use windows::core::GUID;
-use windows::Win32::Foundation::{CloseHandle, HANDLE, PROPERTYKEY};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, PROPERTYKEY, S_OK};
 use windows::Win32::Media::Audio::{
     eConsole, eRender, AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
     IAudioClient, IAudioRenderClient, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
@@ -18,10 +19,11 @@ use windows::Win32::Media::Audio::{
     DEVICE_STATE_ACTIVE,
 };
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ,
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
+    COINIT_MULTITHREADED, STGM_READ,
 };
 use windows::Win32::System::Com::StructuredStorage::{PropVariantClear, PROPVARIANT};
-use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject, INFINITE};
+use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject};
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 
 use crate::audio_engine::Shared;
@@ -55,15 +57,17 @@ impl Drop for ExclusiveStream {
         self.stop.store(true, Ordering::SeqCst);
         unsafe {
             let _ = SetEvent(self.event.raw());
-            let _ = CloseHandle(self.event.raw());
         }
         if let Some(t) = self.thread.take() { let _ = t.join(); }
+        unsafe {
+            let _ = CloseHandle(self.event.raw());
+        }
     }
 }
 
 struct ComObjects {
-    client: ComPtr<IAudioClient>,
-    render: ComPtr<IAudioRenderClient>,
+    client: IAudioClient,
+    render: IAudioRenderClient,
     buffer_frames: u32,
     channels: usize,
     depth: u16,
@@ -71,17 +75,9 @@ struct ComObjects {
     rate: u32,
 }
 
-/// COM interfaces are apartment-affine. They are moved once onto a single
-/// dedicated render thread and never used elsewhere, so Send is safe here.
-struct ComPtr<T>(T);
-unsafe impl<T> Send for ComPtr<T> {}
-impl<T> std::ops::Deref for ComPtr<T> {
-    type Target = T;
-    fn deref(&self) -> &T { &self.0 }
-}
-
 impl ExclusiveStream {
-    /// Open the device in exclusive mode and spawn the render thread.
+    /// Open the device in exclusive mode on a dedicated MTA thread and wait for
+    /// initialization to finish.
     /// Returns (stream, actual sample rate, channels, bit depth, device name).
     pub fn start(
         wanted_device: Option<&str>,
@@ -90,128 +86,183 @@ impl ExclusiveStream {
         shared: Shared,
         running: Arc<AtomicBool>,
     ) -> Result<(Self, u32, u16, u16, String), String> {
-        unsafe {
-            let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
-            // S_FALSE == 1 -> already initialised. RPC_E_CHANGED_MODE
-            // (0x80010106) -> initialised STA by the host UI thread; the COM
-            // objects still work, so proceed instead of failing exclusive mode.
-            const RPC_E_CHANGED_MODE: i32 = 0x80010106u32 as i32;
-            if hr.is_err() && hr.0 != 1 && hr.0 != RPC_E_CHANGED_MODE {
-                return Err(format!("CoInitializeEx failed: {hr:?}"));
-            }
-            let enumerator: IMMDeviceEnumerator =
-                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
-                    .map_err(|e| format!("CoCreateInstance(MMDeviceEnumerator): {e}"))?;
-            let device: IMMDevice = match wanted_device {
-                Some(name) => find_device_by_name(&enumerator, name)
-                    .ok_or_else(|| format!("output device '{name}' not found"))?,
-                None => enumerator.GetDefaultAudioEndpoint(eRender, eConsole)
-                    .map_err(|e| format!("GetDefaultAudioEndpoint: {e}"))?,
-            };
-            let device_name = device_friendly_name(&device);
-            let client: IAudioClient = device.Activate(CLSCTX_ALL, None)
-                .map_err(|e| format!("IMMDevice::Activate(IAudioClient): {e}"))?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_thread = Arc::clone(&stop);
+        let wanted = wanted_device.map(|s| s.to_string());
+        let (tx, rx) = mpsc::sync_channel::<Result<(EventHandle, u32, u16, u16, String), String>>(1);
 
-            let mix_ptr = client.GetMixFormat()
-                .map_err(|e| format!("GetMixFormat: {e}"))?;
-            let native_rate = (*mix_ptr).nSamplesPerSec;
-            let native_channels = (*mix_ptr).nChannels;
-            CoTaskMemFree(Some(mix_ptr as *mut _ as *const _));
-
-            // Bit-perfect sample rate priority:
-            // 1. Exact source rate from file (e.g. 44.1k, 48k, 88.2k, 96k, 192k)
-            // 2. Exact integer multiple (2x, 4x) if DAC requires higher rate
-            // 3. Device native mix rate
-            // 4. Other standard audiophile sample rates
-            let mut candidates: Vec<u32> = Vec::new();
-            if source_rate > 0 {
-                candidates.push(source_rate);
-                if source_rate * 2 <= 384_000 { candidates.push(source_rate * 2); }
-                if source_rate * 4 <= 384_000 { candidates.push(source_rate * 4); }
-            }
-            if native_rate > 0 && !candidates.contains(&native_rate) {
-                candidates.push(native_rate);
-            }
-            for r in [44_100, 48_000, 88_200, 96_000, 176_400, 192_000, 352_800, 384_000] {
-                if !candidates.contains(&r) { candidates.push(r); }
-            }
-
-            let channels = native_channels.clamp(1, 8);
-            let mut accepted: Option<(WAVEFORMATEXTENSIBLE, u32, u16, bool)> = None;
-            'outer: for &rate in &candidates {
-                for depth in [32u16, 24, 16] {
-                    for use_float in [depth == 32, false] {
-                        let wfx = make_format(rate, channels, depth, use_float);
-                        if client.IsFormatSupported(AUDCLNT_SHAREMODE_EXCLUSIVE, &wfx.Format, None).is_ok() {
-                            accepted = Some((wfx, rate, depth, use_float));
-                            break 'outer;
-                        }
+        let thread = std::thread::Builder::new()
+            .name("moonplayer-wasapi-exclusive".into())
+            .spawn(move || {
+                unsafe {
+                    let com_hr = CoInitializeEx(None, COINIT_MULTITHREADED);
+                    const RPC_E_CHANGED_MODE: i32 = 0x80010106u32 as i32;
+                    if com_hr.is_err() && com_hr.0 != 1 && com_hr.0 != RPC_E_CHANGED_MODE {
+                        let _ = tx.send(Err(format!("CoInitializeEx failed: {com_hr:?}")));
+                        return;
                     }
+                    let should_uninit = com_hr.is_ok();
+
+                    let init_res = init_exclusive_com(wanted.as_deref(), source_rate);
+                    let (com, event, rate, channels, depth, device_name) = match init_res {
+                        Ok(v) => v,
+                        Err(e) => {
+                            let _ = tx.send(Err(e));
+                            if should_uninit { CoUninitialize(); }
+                            return;
+                        }
+                    };
+
+                    // WASAPI exclusive event-driven mode requires pre-filling the
+                    // initial buffer before Start() so the driver fires the first event.
+                    if let Ok(ptr) = com.render.GetBuffer(com.buffer_frames) {
+                        let bytes = com.buffer_frames as usize * com.channels * (com.depth as usize / 8);
+                        std::ptr::write_bytes(ptr, 0, bytes);
+                        let _ = com.render.ReleaseBuffer(com.buffer_frames, 0);
+                    }
+
+                    if let Err(e) = com.client.Start() {
+                        let _ = CloseHandle(event.raw());
+                        let _ = tx.send(Err(format!("IAudioClient::Start: {e}")));
+                        if should_uninit { CoUninitialize(); }
+                        return;
+                    }
+
+                    let _ = tx.send(Ok((EventHandle(event.raw()), rate, channels, depth, device_name)));
+
+                    let ts = ThreadState {
+                        com,
+                        shared,
+                        running,
+                        stop: stop_thread,
+                        event,
+                    };
+                    render_loop_body(ts);
+                    if should_uninit { CoUninitialize(); }
                 }
+            })
+            .map_err(|e| format!("failed to spawn render thread: {e}"))?;
+
+        let (event, rate, channels, depth, device_name) = match rx.recv_timeout(Duration::from_secs(5)) {
+            Ok(Ok(ok)) => ok,
+            Ok(Err(e)) => {
+                let _ = thread.join();
+                return Err(e);
             }
-            let (format, rate, depth, use_float) = accepted.ok_or_else(|| {
-                "device rejected every exclusive-mode native format".to_string()
-            })?;
-
-            let mut default_period = 0i64;
-            let mut min_period = 0i64;
-            client.GetDevicePeriod(Some(&mut default_period), Some(&mut min_period))
-                .map_err(|e| format!("GetDevicePeriod: {e}"))?;
-            let period = if min_period > 0 { min_period } else { default_period.max(100_000) };
-            // Exclusive + EVENTCALLBACK requires hnsBufferDuration == hnsPeriodicity
-            // (AUDCLNT_E_BUFDURATION_PERIOD_NOT_EQUAL otherwise).
-            let buffer_duration = period;
-
-            let event = CreateEventW(None, false, false, None)
-                .map_err(|e| format!("CreateEventW: {e}"))?;
-            if let Err(e) = client.Initialize(
-                AUDCLNT_SHAREMODE_EXCLUSIVE,
-                AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
-                buffer_duration,
-                period,
-                &format.Format,
-                None,
-            ) {
-                let _ = CloseHandle(event);
-                return Err(format!("IAudioClient::Initialize(EXCLUSIVE): {e}"));
+            Err(_) => {
+                stop.store(true, Ordering::SeqCst);
+                let _ = thread.join();
+                return Err("WASAPI exclusive initialization timed out".to_string());
             }
-            if let Err(e) = client.SetEventHandle(event) {
-                let _ = CloseHandle(event);
-                return Err(format!("SetEventHandle: {e}"));
-            }
-            let buffer_frames = client.GetBufferSize().map_err(|e| {
-                let _ = CloseHandle(event);
-                format!("GetBufferSize: {e}")
-            })?;
-            let render: IAudioRenderClient = client.GetService().map_err(|e| {
-                let _ = CloseHandle(event);
-                format!("GetService(IAudioRenderClient): {e}")
-            })?;
+        };
 
-            let com = ComObjects {
-                client: ComPtr(client), render: ComPtr(render),
-                buffer_frames, channels: channels as usize,
-                depth, float: use_float, rate,
-            };
-            client_start(&com)?;
-
-            let stop = Arc::new(AtomicBool::new(false));
-            let thread_state = ThreadState {
-                com, shared, running: Arc::clone(&running), stop: Arc::clone(&stop),
-                event: EventHandle(event),
-            };
-            let thread = std::thread::Builder::new()
-                .name("moonplayer-wasapi-exclusive".into())
-                .spawn(move || render_loop(thread_state))
-                .map_err(|e| format!("failed to spawn render thread: {e}"))?;
-
-            Ok((Self { stop, thread: Some(thread), event: EventHandle(event) }, rate, channels, depth, device_name))
-        }
+        Ok((Self { stop, thread: Some(thread), event }, rate, channels, depth, device_name))
     }
 }
 
-fn client_start(com: &ComObjects) -> Result<(), String> {
-    unsafe { com.client.Start().map_err(|e| format!("IAudioClient::Start: {e}")) }
+unsafe fn init_exclusive_com(
+    wanted_device: Option<&str>,
+    source_rate: u32,
+) -> Result<(ComObjects, EventHandle, u32, u16, u16, String), String> {
+    let enumerator: IMMDeviceEnumerator =
+        CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+            .map_err(|e| format!("CoCreateInstance(MMDeviceEnumerator): {e}"))?;
+    let device: IMMDevice = match wanted_device {
+        Some(name) => find_device_by_name(&enumerator, name)
+            .ok_or_else(|| format!("output device '{name}' not found"))?,
+        None => enumerator.GetDefaultAudioEndpoint(eRender, eConsole)
+            .map_err(|e| format!("GetDefaultAudioEndpoint: {e}"))?,
+    };
+    let device_name = device_friendly_name(&device);
+    let client: IAudioClient = device.Activate(CLSCTX_ALL, None)
+        .map_err(|e| format!("IMMDevice::Activate(IAudioClient): {e}"))?;
+
+    let mix_ptr = client.GetMixFormat()
+        .map_err(|e| format!("GetMixFormat: {e}"))?;
+    let native_rate = (*mix_ptr).nSamplesPerSec;
+    let native_channels = (*mix_ptr).nChannels;
+    CoTaskMemFree(Some(mix_ptr as *mut _ as *const _));
+
+    // Bit-perfect sample rate priority:
+    // 1. Exact source rate from file (e.g. 44.1k, 48k, 88.2k, 96k, 192k)
+    // 2. Exact integer multiple (2x, 4x) if DAC requires higher rate
+    // 3. Device native mix rate
+    // 4. Other standard audiophile sample rates
+    let mut candidates: Vec<u32> = Vec::new();
+    if source_rate > 0 {
+        candidates.push(source_rate);
+        if source_rate * 2 <= 384_000 { candidates.push(source_rate * 2); }
+        if source_rate * 4 <= 384_000 { candidates.push(source_rate * 4); }
+    }
+    if native_rate > 0 && !candidates.contains(&native_rate) {
+        candidates.push(native_rate);
+    }
+    for r in [44_100, 48_000, 88_200, 96_000, 176_400, 192_000, 352_800, 384_000] {
+        if !candidates.contains(&r) { candidates.push(r); }
+    }
+
+    let channels = native_channels.clamp(1, 8);
+    let mut accepted: Option<(WAVEFORMATEXTENSIBLE, u32, u16, bool)> = None;
+    'outer: for &rate in &candidates {
+        for depth in [32u16, 24, 16] {
+            for use_float in [depth == 32, false] {
+                let wfx = make_format(rate, channels, depth, use_float);
+                if client.IsFormatSupported(AUDCLNT_SHAREMODE_EXCLUSIVE, &wfx.Format, None) == S_OK {
+                    accepted = Some((wfx, rate, depth, use_float));
+                    break 'outer;
+                }
+            }
+        }
+    }
+    let (format, rate, depth, use_float) = accepted.ok_or_else(|| {
+        "device rejected every exclusive-mode native format".to_string()
+    })?;
+
+    let mut default_period = 0i64;
+    let mut min_period = 0i64;
+    client.GetDevicePeriod(Some(&mut default_period), Some(&mut min_period))
+        .map_err(|e| format!("GetDevicePeriod: {e}"))?;
+    let period = if default_period > 0 { default_period } else { min_period.max(100_000) };
+    // Exclusive + EVENTCALLBACK requires hnsBufferDuration == hnsPeriodicity
+    // (AUDCLNT_E_BUFDURATION_PERIOD_NOT_EQUAL otherwise).
+    let buffer_duration = period;
+
+    let event = CreateEventW(None, false, false, None)
+        .map_err(|e| format!("CreateEventW: {e}"))?;
+    if let Err(e) = client.Initialize(
+        AUDCLNT_SHAREMODE_EXCLUSIVE,
+        AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
+        buffer_duration,
+        period,
+        &format.Format,
+        None,
+    ) {
+        let _ = CloseHandle(event);
+        return Err(format!("IAudioClient::Initialize(EXCLUSIVE): {e}"));
+    }
+    if let Err(e) = client.SetEventHandle(event) {
+        let _ = CloseHandle(event);
+        return Err(format!("SetEventHandle: {e}"));
+    }
+    let buffer_frames = client.GetBufferSize().map_err(|e| {
+        let _ = CloseHandle(event);
+        format!("GetBufferSize: {e}")
+    })?;
+    let render: IAudioRenderClient = client.GetService().map_err(|e| {
+        let _ = CloseHandle(event);
+        format!("GetService(IAudioRenderClient): {e}")
+    })?;
+
+    let com = ComObjects {
+        client,
+        render,
+        buffer_frames,
+        channels: channels as usize,
+        depth,
+        float: use_float,
+        rate,
+    };
+    Ok((com, EventHandle(event), rate, channels, depth, device_name))
 }
 
 struct ThreadState {
@@ -244,67 +295,58 @@ impl FastRng {
     }
 }
 
-fn render_loop(ts: ThreadState) {
-    unsafe {
-        let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
-        const RPC_E_CHANGED_MODE: i32 = 0x80010106u32 as i32;
-        if hr.is_err() && hr.0 != 1 && hr.0 != RPC_E_CHANGED_MODE {
-            log::warn!("[AudioEngine] render thread CoInitializeEx: {hr:?}");
-        }
-        let mut frame = [0f32; 8];
-        let mut rng = FastRng::new();
-        while !ts.stop.load(Ordering::SeqCst) {
-            let wait = WaitForSingleObject(ts.event.raw(), INFINITE);
-            if wait.0 != 0 || ts.stop.load(Ordering::SeqCst) { break; }
-            loop {
-                let padding = match ts.com.client.GetCurrentPadding() {
-                    Ok(p) => p,
-                    Err(e) => { log::warn!("[AudioEngine] GetCurrentPadding: {e}"); break; }
-                };
-                let available = ts.com.buffer_frames.saturating_sub(padding);
-                if available == 0 { break; }
-                let frames = available.min(512);
-                let ptr = match ts.com.render.GetBuffer(frames) {
-                    Ok(p) => p,
-                    Err(e) => { log::warn!("[AudioEngine] GetBuffer: {e}"); break; }
-                };
-                {
-                    let mut s = ts.shared.lock().unwrap();
-                    let ready = s.buffer.ready();
-                    let ch = ts.com.channels.min(8);
-                    let bytes_per_frame = ch * (ts.com.depth as usize / 8);
-                    let buf = std::slice::from_raw_parts_mut(ptr, frames as usize * bytes_per_frame);
-                    for f in 0..frames as usize {
-                        frame[..ch].fill(0.0);
-                        if ready {
-                            s.buffer.pop_frame(&mut frame[..ch]);
-                            s.dsp.process(&mut frame[..ch]);
-                        }
-                        for c in 0..ch {
-                            let v = frame[c].clamp(-1.0, 1.0);
-                            let off = (f * ch + c) * (ts.com.depth as usize / 8);
-                            write_sample(&mut buf[off..], ts.com.depth, ts.com.float, v, &mut rng);
-                        }
-                    }
-                    let buffered = s.buffer.len();
-                    let underruns = s.buffer.underruns.load(Ordering::Relaxed);
-                    let pushed = s.buffer.pushed.load(Ordering::Relaxed);
-                    let played = s.buffer.played.load(Ordering::Relaxed);
-                    let st = &mut s.status;
-                    st.buffered_samples = buffered;
-                    st.underruns = underruns;
-                    st.pushed_samples = pushed;
-                    st.played_samples = played;
-                    st.running = ts.running.load(Ordering::Relaxed);
-                    st.latency_ms = if ts.com.rate > 0 {
-                        buffered as f64 / ts.com.channels as f64 / f64::from(ts.com.rate) * 1000.0
-                    } else { 0.0 };
+unsafe fn render_loop_body(ts: ThreadState) {
+    let mut frame = [0f32; 8];
+    let mut rng = FastRng::new();
+    const WAIT_TIMEOUT_CODE: u32 = 0x00000102;
+    while !ts.stop.load(Ordering::SeqCst) {
+        let wait = WaitForSingleObject(ts.event.raw(), 500);
+        if wait.0 == WAIT_TIMEOUT_CODE { continue; }
+        if wait.0 != 0 || ts.stop.load(Ordering::SeqCst) { break; }
+        // In WASAPI exclusive event-driven mode, each event signals that one
+        // full buffer_frames period is ready to be filled. GetCurrentPadding()
+        // reports the active buffer size (buffer_frames) and must not be
+        // subtracted here.
+        let frames = ts.com.buffer_frames;
+        let ptr = match ts.com.render.GetBuffer(frames) {
+            Ok(p) => p,
+            Err(e) => { log::warn!("[AudioEngine] GetBuffer: {e}"); continue; }
+        };
+        {
+            let mut s = ts.shared.lock().unwrap();
+            let primed = s.buffer.is_primed();
+            let ch = ts.com.channels.min(8);
+            let bytes_per_frame = ch * (ts.com.depth as usize / 8);
+            let buf = std::slice::from_raw_parts_mut(ptr, frames as usize * bytes_per_frame);
+            for f in 0..frames as usize {
+                frame[..ch].fill(0.0);
+                if primed {
+                    s.buffer.pop_frame(&mut frame[..ch]);
+                    s.dsp.process(&mut frame[..ch]);
                 }
-                let _ = ts.com.render.ReleaseBuffer(frames, 0);
+                for c in 0..ch {
+                    let v = frame[c].clamp(-1.0, 1.0);
+                    let off = (f * ch + c) * (ts.com.depth as usize / 8);
+                    write_sample(&mut buf[off..], ts.com.depth, ts.com.float, v, &mut rng);
+                }
             }
+            let buffered = s.buffer.len();
+            let underruns = s.buffer.underruns.load(Ordering::Relaxed);
+            let pushed = s.buffer.pushed.load(Ordering::Relaxed);
+            let played = s.buffer.played.load(Ordering::Relaxed);
+            let st = &mut s.status;
+            st.buffered_samples = buffered;
+            st.underruns = underruns;
+            st.pushed_samples = pushed;
+            st.played_samples = played;
+            st.running = ts.running.load(Ordering::Relaxed);
+            st.latency_ms = if ts.com.rate > 0 {
+                buffered as f64 / ts.com.channels as f64 / f64::from(ts.com.rate) * 1000.0
+            } else { 0.0 };
         }
-        let _ = ts.com.client.Stop();
+        let _ = ts.com.render.ReleaseBuffer(frames, 0);
     }
+    let _ = ts.com.client.Stop();
 }
 
 /// Write one sample in the device's native format (32-bit float, 32/24/16-bit
@@ -392,6 +434,17 @@ unsafe fn find_device_by_name(enumerator: &IMMDeviceEnumerator, name: &str) -> O
     for i in 0..count {
         if let Ok(dev) = collection.Item(i) {
             if device_friendly_name(&dev).eq_ignore_ascii_case(name) { return Some(dev); }
+        }
+    }
+    let needle = name.trim().to_ascii_lowercase();
+    if !needle.is_empty() {
+        for i in 0..count {
+            if let Ok(dev) = collection.Item(i) {
+                let friendly = device_friendly_name(&dev).to_ascii_lowercase();
+                if friendly.contains(&needle) || needle.contains(&friendly) {
+                    return Some(dev);
+                }
+            }
         }
     }
     None
